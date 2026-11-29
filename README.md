@@ -24,6 +24,8 @@ Journal pages synced from the campaign's Obsidian vault can carry two tags. The 
 
 Both render only for GM users. Players see nothing, even on a page shared with them by mistake.
 
+The controls also work in a detached journal window ("Detach Window"), but their messages and the token prompt appear in the main Foundry window.
+
 **Settings:**
 
 - *Voice bot address* (world, GM only, default `http://127.0.0.1:8765`). Scene buttons call it from the GM's browser, so they work only on the computer running the bot.
