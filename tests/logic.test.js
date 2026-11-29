@@ -119,6 +119,14 @@ describe("parseShow", () => {
       .toEqual({ src: url, title: "The old cottage", label: "Show the cottage" });
   });
 
+  it("reads a protocol-relative URL, as the sync writes it", () => {
+    // Foundry's hyperlink step turns "https://..." text into a link before custom enrichers run,
+    // which breaks the tag, so the sync writes "//host/path" (V14 finding, research.md).
+    const rel = "//example.com/assets/handout/old%20cottage.webp";
+    expect(parseShow(first(SHOW_PATTERN, `@Show[${rel}|The old cottage]{Show the cottage}`)))
+      .toEqual({ src: rel, title: "The old cottage", label: "Show the cottage" });
+  });
+
   it("treats a blank player title as none", () => {
     expect(parseShow(first(SHOW_PATTERN, `@Show[${url}| ]{Show}`)).title).toBeNull();
   });
