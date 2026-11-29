@@ -1,32 +1,44 @@
-// Calls to Green Circle Voice, and the click queue for @GoTo buttons.
+// Calls to Green Circle Voice, and the click queues.
 
-import { buildAmbienceRequest } from "./logic.js";
+import { buildRequest } from "./logic.js";
 
 const TIMEOUT_MS = 2000;
 
-/** POST /kenku/ambience. Returns { status, body } or { networkError: true }. */
-export async function setAmbience(botUrl, token, { soundboard, sounds }) {
-  const { url, init } = buildAmbienceRequest(botUrl, token, { soundboard, sounds });
+/** POST to a bot route. Returns { status, body } or { networkError: true }. */
+export async function post(botUrl, token, path, body) {
+  const { url, init } = buildRequest(botUrl, token, path, body);
   let response;
   try {
     response = await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
   } catch {
     return { networkError: true };          // bot not running, blocked request or timeout
   }
-  let body = null;
+  let data = null;
   try {
-    body = await response.json();
+    data = await response.json();
   } catch {
     /* no JSON body */
   }
-  return { status: response.status, body };
+  return { status: response.status, body: data };
 }
 
-let chain = Promise.resolve();
-
-/** Run clicks one after another, so the last click decides the final scene and ambience. */
-export function enqueue(task) {
-  const run = chain.then(task, task);
-  chain = run.catch(() => {});
-  return run;
+/** POST /kenku/ambience (Slice 1). */
+export function setAmbience(botUrl, token, { soundboard, sounds }) {
+  return post(botUrl, token, "/kenku/ambience", { soundboard, sounds });
 }
+
+function makeQueue() {
+  let chain = Promise.resolve();
+  return (task) => {
+    const run = chain.then(task, task);
+    chain = run.catch(() => {});
+    return run;
+  };
+}
+
+/** Clip and stop-speech clicks, in order. */
+export const enqueueSpeech = makeQueue();
+
+/** Scene, sound and music clicks (everything that changes Kenku), in order. Independent of speech,
+ * so stopping speech never waits behind a scene switch. */
+export const enqueueKenku = makeQueue();

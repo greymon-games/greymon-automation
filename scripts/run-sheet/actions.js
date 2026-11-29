@@ -1,24 +1,39 @@
-// What happens when the GM clicks a Run Sheet control. Shared by the per-button listeners (added
+// What happens when the GM clicks a Run Sheet control. Shared by the per-control listeners (added
 // when Foundry renders each tag, so they work in detached windows too) and the main-window
 // fallback listener.
 
-import { ambienceMessage, shareImagePayload } from "./logic.js";
-import { enqueue, setAmbience } from "./bot.js";
+import { actionMessage, requestFor, shareImagePayload } from "./logic.js";
+import { enqueueKenku, enqueueSpeech, post, setAmbience } from "./bot.js";
 import { clearToken, getToken } from "./token.js";
 
 export const MODULE_ID = "greymon-automation";
-const CONTROLS = ".greymon-goto, .greymon-show";
+
+const label = (el) => el.textContent.trim().replace(/^[▶■]\s*/, "");
+
+/** Control class → what a click does. */
+const ACTIONS = {
+  "greymon-goto": (el) => enqueueKenku(() => goTo(el.dataset, label(el))),
+  "greymon-show": (el) => showImage(el.dataset),
+  "greymon-clip": (el) => enqueueSpeech(() => callBot("clip", label(el), { path: el.dataset.path })),
+  "greymon-stop-speech": (el) => enqueueSpeech(() => callBot("stop", label(el) || "Stop", {})),
+  "greymon-sound": (el) => enqueueKenku(() => callBot("sound", label(el), {
+    soundboard: el.dataset.soundboard, sound: el.dataset.sound, action: el.dataset.action,
+  })),
+  "greymon-music": (el) => enqueueKenku(() => callBot("music", label(el), { playlist: el.dataset.playlist || null })),
+};
+
+const CONTROLS = Object.keys(ACTIONS).map((c) => `.${c}`).join(", ");
 const handled = new WeakSet();
 
-/** Click handler for a scene button or show link. Each click is handled once. */
+/** Click handler for any Run Sheet control. Each click is handled once. */
 export function handleControlClick(event) {
   const el = event.target.closest?.(CONTROLS);
   if (!el || handled.has(event) || !game.user.isGM) return;
   handled.add(event);
   event.preventDefault();
   event.stopPropagation();
-  if (el.classList.contains("greymon-goto")) enqueue(() => goTo(el.dataset, el.textContent.trim()));
-  else showImage(el.dataset);
+  const kind = Object.keys(ACTIONS).find((c) => el.classList.contains(c));
+  ACTIONS[kind](el);
 }
 
 /** Give each control inside a rendered tag its own click listener. */
@@ -27,19 +42,36 @@ export function attachControlListeners(root) {
   for (const el of controls) el.addEventListener("click", handleControlClick);
 }
 
-async function goTo({ scene: sceneName, soundboard, sounds }, label) {
+async function botToken() {
+  return getToken();
+}
+
+function report(kind, text, result) {
+  const { level, text: message, clearToken: clear } = actionMessage(kind, text, result);
+  if (clear) clearToken();
+  ui.notifications[level](message);
+}
+
+/** Clip, stop speech, sound or music: one bot call and one message. */
+async function callBot(kind, text, data) {
+  const token = await botToken();
+  if (!token) return ui.notifications.warn("Not done: no voice bot token.");
+  const { path, body } = requestFor(kind, data);
+  const result = await post(game.settings.get(MODULE_ID, "botUrl"), token, path, body);
+  report(kind, text, result);
+}
+
+async function goTo({ scene: sceneName, soundboard, sounds }, text) {
   const scene = game.scenes.getName(sceneName);
   if (!scene) return ui.notifications.error(`Scene not found: ${sceneName}`);
   await scene.activate();
 
-  const token = await getToken();
+  const token = await botToken();
   if (!token) return ui.notifications.warn("Scene switched; ambience not changed (no token).");
 
-  const botUrl = game.settings.get(MODULE_ID, "botUrl");
-  const result = await setAmbience(botUrl, token, { soundboard, sounds: JSON.parse(sounds || "[]") });
-  const { level, text, clearToken: clear } = ambienceMessage(label, result);
-  if (clear) clearToken();
-  ui.notifications[level](text);
+  const result = await setAmbience(game.settings.get(MODULE_ID, "botUrl"), token,
+    { soundboard, sounds: JSON.parse(sounds || "[]") });
+  report("ambience", text, result);
 }
 
 // Core's "shareImage" socket event (the one "Show Players" sends; confirmed on V14, task T006).

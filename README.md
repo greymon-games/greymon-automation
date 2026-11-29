@@ -24,6 +24,14 @@ Journal pages synced from the campaign's Obsidian vault can carry two tags. The 
 
 Both render only for GM users. Players see nothing, even on a page shared with them by mistake.
 
+Recorded lines, Kenku sounds and music (also written by the vault sync):
+
+- `@Clip[<vault-relative path>]{label}` draws **▶ label** followed by a **■** stop control. ▶ plays that recording through the Green Circle Voice bot (a new clip or line cuts off whatever it is playing); ■ stops speech. `@Clip[]{label}` is a stop-speech control on its own.
+- `@Sound[<soundboard>|<sound>]{label}` plays one Kenku sound, layered over everything else; `@Sound[<soundboard>|<sound>|stop]{label}` stops it.
+- `@Music[<playlist>]{label}` starts a Kenku playlist, replacing any music playing; `@Music[]{label}` stops the music. Soundboard sounds keep playing either way.
+
+Speech clicks and Kenku clicks are queued separately, so stopping speech never waits behind a scene switch.
+
 The controls also work in a detached journal window ("Detach Window"), but their messages and the token prompt appear in the main Foundry window.
 
 **Settings:**

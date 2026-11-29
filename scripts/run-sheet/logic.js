@@ -41,39 +41,121 @@ export function shareImagePayload(src, title) {
   return { image: src, title: title ?? "", caption: "", uuid: null, showTitle: Boolean(title) };
 }
 
-/** The fetch() arguments for Green Circle Voice's POST /kenku/ambience. */
-export function buildAmbienceRequest(botUrl, token, { soundboard, sounds }) {
+/** The fetch() arguments for any Green Circle Voice POST route. */
+export function buildRequest(botUrl, token, path, body) {
   return {
-    url: `${String(botUrl).replace(/\/+$/, "")}/kenku/ambience`,
+    url: `${String(botUrl).replace(/\/+$/, "")}${path}`,
     init: {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ soundboard, sounds }),
+      body: JSON.stringify(body),
     },
   };
 }
 
+/** The fetch() arguments for Green Circle Voice's POST /kenku/ambience. */
+export function buildAmbienceRequest(botUrl, token, { soundboard, sounds }) {
+  return buildRequest(botUrl, token, "/kenku/ambience", { soundboard, sounds });
+}
+
+// ---- Slice 2: clips, stop speech, Kenku sounds and music ---------------------------------------
+//
+//   @Clip[<vault-relative path>]{<label>}     play a recording through the voice bot (▶ label ■)
+//   @Clip[]{<label>}                          stop speech
+//   @Sound[<soundboard>|<sound>]{<label>}     play a Kenku sound; add |stop to stop it
+//   @Music[<playlist>]{<label>}               start Kenku music; @Music[]{<label>} stops it
+
+/** Matches a clip or stop-speech tag. Groups: path (may be empty), label. */
+export const CLIP_PATTERN = /@Clip\[([^\]|]*)\]\{([^}]+)\}/g;
+
+/** Matches a sound tag. Groups: soundboard, sound, optional "stop", label. */
+export const SOUND_PATTERN = /@Sound\[([^\]|]+)\|([^\]|]+)(?:\|(stop))?\]\{([^}]+)\}/g;
+
+/** Matches a music tag. Groups: playlist (may be empty), label. */
+export const MUSIC_PATTERN = /@Music\[([^\]]*)\]\{([^}]+)\}/g;
+
+/** { path (or null for stop speech), label } */
+export function parseClip(match) {
+  const [, path, label] = match;
+  return { path: clean(path) || null, label: clean(label) };
+}
+
+/** { soundboard, sound, action: "play" | "stop", label } */
+export function parseSound(match) {
+  const [, soundboard, sound, stop, label] = match;
+  return { soundboard: clean(soundboard), sound: clean(sound), action: stop ? "stop" : "play", label: clean(label) };
+}
+
+/** { playlist (or null for stop), label } */
+export function parseMusic(match) {
+  const [, playlist, label] = match;
+  return { playlist: clean(playlist) || null, label: clean(label) };
+}
+
+/** The bot route and body for a control. kind: "clip" | "stop" | "sound" | "music". */
+export function requestFor(kind, data) {
+  switch (kind) {
+    case "clip":
+      return { path: "/clip", body: { path: data.path } };
+    case "stop":
+      return { path: "/stop", body: {} };
+    case "sound":
+      return {
+        path: data.action === "stop" ? "/kenku/stop" : "/kenku/play",
+        body: { name: data.sound, soundboard: data.soundboard },
+      };
+    case "music":
+      return data.playlist ? { path: "/kenku/music", body: { name: data.playlist } } : { path: "/kenku/music/stop", body: {} };
+    default:
+      throw new Error(`Unknown control: ${kind}`);
+  }
+}
+
+const ERROR_PREFIX = {
+  ambience: "Ambience not changed",
+  clip: "Clip not played",
+  stop: "Speech not stopped",
+  sound: "Sound not changed",
+  music: "Music not changed",
+};
+
+function successText(kind, label, body) {
+  switch (kind) {
+    case "ambience": {
+      const started = body?.started ?? [];
+      const stopped = body?.stopped ?? [];
+      const kept = body?.kept ?? [];
+      const parts = [];
+      if (!started.length && !kept.length) parts.push("ambience silent");
+      if (started.length) parts.push(`started ${started.join(", ")}`);
+      if (stopped.length) parts.push(`stopped ${stopped.join(", ")}`);
+      if (kept.length) parts.push(`kept ${kept.join(", ")}`);
+      return `${label}: ${parts.join("; ")}`;
+    }
+    case "clip":
+      return `${label}: playing`;
+    case "stop":
+      return body?.result === "Nothing is playing." ? "Nothing was playing" : "Speech stopped";
+    case "sound":
+      return body?.playing ? `${label}: playing ${body.playing}` : `${label}: stopped ${body?.stopped ?? ""}`.trim();
+    case "music":
+      return body?.playing ? `${label}: playing ${body.playing}` : "Music stopped";
+    default:
+      return label;
+  }
+}
+
 /**
- * The GM message for an ambience call.
- * @param {string} label  the button's label
+ * The GM message for any bot call.
+ * @param {"ambience"|"clip"|"stop"|"sound"|"music"} kind
+ * @param {string} label  the control's label
  * @param {{status:number, body:object|null}|{networkError:true}} result
  * @returns {{level:"info"|"error", text:string, clearToken:boolean}}
  */
-export function ambienceMessage(label, result) {
+export function actionMessage(kind, label, result) {
   if (result.networkError) return { level: "error", text: "Voice bot not running", clearToken: false };
-
   const { status, body } = result;
-  if (status === 200) {
-    const started = body?.started ?? [];
-    const stopped = body?.stopped ?? [];
-    const kept = body?.kept ?? [];
-    const parts = [];
-    if (!started.length && !kept.length) parts.push("ambience silent");
-    if (started.length) parts.push(`started ${started.join(", ")}`);
-    if (stopped.length) parts.push(`stopped ${stopped.join(", ")}`);
-    if (kept.length) parts.push(`kept ${kept.join(", ")}`);
-    return { level: "info", text: `${label}: ${parts.join("; ")}`, clearToken: false };
-  }
+  if (status === 200) return { level: "info", text: successText(kind, label, body), clearToken: false };
   if (status === 401) {
     return {
       level: "error",
@@ -83,5 +165,10 @@ export function ambienceMessage(label, result) {
   }
   const reason = body?.error || `HTTP ${status}`;
   if (status >= 500) return { level: "error", text: `Voice bot error: ${reason}`, clearToken: false };
-  return { level: "error", text: `Ambience not changed: ${reason}`, clearToken: false };
+  return { level: "error", text: `${ERROR_PREFIX[kind] ?? "Not done"}: ${reason}`, clearToken: false };
+}
+
+/** The GM message for an ambience call (Slice 1). */
+export function ambienceMessage(label, result) {
+  return actionMessage("ambience", label, result);
 }
