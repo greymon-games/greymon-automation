@@ -32,6 +32,15 @@ export function parseShow(match) {
   return { src: clean(src), title: clean(title) || null, label: clean(label) };
 }
 
+/**
+ * The payload for core's "shareImage" socket event, which shows an image to every connected
+ * player. Sent directly instead of through ImagePopout#shareImage, whose own success toast
+ * duplicates the module's message (V14 finding). No title means the title is hidden.
+ */
+export function shareImagePayload(src, title) {
+  return { image: src, title: title ?? "", caption: "", uuid: null, showTitle: Boolean(title) };
+}
+
 /** The fetch() arguments for Green Circle Voice's POST /kenku/ambience. */
 export function buildAmbienceRequest(botUrl, token, { soundboard, sounds }) {
   return {

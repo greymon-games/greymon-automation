@@ -2,7 +2,7 @@
 // an image to players). GM only. No campaign values live here: scene names, sounds and image
 // URLs come from the synced page; the bot address is a world setting.
 
-import { ambienceMessage } from "./logic.js";
+import { ambienceMessage, shareImagePayload } from "./logic.js";
 import { enqueue, setAmbience } from "./bot.js";
 import { registerEnrichers } from "./enrichers.js";
 import { ResetTokenMenu, clearToken, getToken } from "./token.js";
@@ -56,18 +56,11 @@ async function goTo({ scene: sceneName, soundboard, sounds }, label) {
   ui.notifications[level](text);
 }
 
-// Expected V13/V14 route; confirmed (or replaced) by the feasibility check, task T006.
+// Core's "shareImage" socket event (the one "Show Players" sends; confirmed on V14, task T006).
+// Sent directly so the GM sees one message, not core's toast as well (task T050).
 async function showImage({ src, title }) {
   try {
-    const ImagePopout = foundry.applications?.apps?.ImagePopout;
-    if (ImagePopout) {
-      const popout = new ImagePopout({ src, window: { title: title || "" } });
-      popout.shareImage({ showTitle: Boolean(title) });
-    } else {
-      game.socket.emit("shareImage", {
-        image: src, title: title || "", caption: "", uuid: null, showTitle: Boolean(title),
-      });
-    }
+    game.socket.emit("shareImage", shareImagePayload(src, title || null));
     ui.notifications.info("Shown to players");
   } catch (err) {
     ui.notifications.error(`Could not show the image: ${err.message}`);

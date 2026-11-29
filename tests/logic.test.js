@@ -5,6 +5,7 @@ import {
   parseGoTo,
   parseShow,
   buildAmbienceRequest,
+  shareImagePayload,
   ambienceMessage,
 } from "../scripts/run-sheet/logic.js";
 
@@ -103,6 +104,19 @@ describe("ambienceMessage", () => {
 
   it("copes with a missing error body", () => {
     expect(ambienceMessage("Go", { status: 400, body: null }).text).toBe("Ambience not changed: HTTP 400");
+  });
+});
+
+describe("shareImagePayload", () => {
+  it("shows the title when there is one", () => {
+    expect(shareImagePayload("//example.com/a.webp", "The old cottage")).toEqual({
+      image: "//example.com/a.webp", title: "The old cottage", caption: "", uuid: null, showTitle: true,
+    });
+  });
+
+  it("hides the title when there is none", () => {
+    expect(shareImagePayload("//example.com/a.webp", null))
+      .toEqual({ image: "//example.com/a.webp", title: "", caption: "", uuid: null, showTitle: false });
   });
 });
 
