@@ -15,6 +15,10 @@
 // searingSmite puts a "Searing Smite" effect on the target. At the start of each of the target's
 // turns in combat, the GM client rolls the fire damage, applies it, and rolls the Constitution save;
 // a success (or 1 minute passing) ends the effect.
+//
+// The Run Sheet controls for synced vault journal pages (@GoTo, @Show) live in run-sheet/.
+
+import "./run-sheet/index.js";
 
 const MODULE_ID = "greymon-automation";
 let socket = null;

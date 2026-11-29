@@ -1,0 +1,12 @@
+{
+  "name": "greymon-automation-dev",
+  "private": true,
+  "type": "module",
+  "description": "Development tooling for the Greymon Automation Foundry module. Not shipped in the module zip.",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.0"
+  }
+}

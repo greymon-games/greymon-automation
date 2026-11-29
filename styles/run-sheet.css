@@ -1,0 +1,32 @@
+/* Run Sheet controls (GM only) and option blocks on synced vault pages. */
+
+.greymon-goto,
+.greymon-show {
+  display: inline-block;
+  padding: 0 0.4em;
+  border: 1px solid var(--color-border-dark, #555);
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.08);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.greymon-goto:hover,
+.greymon-show:hover {
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.greymon-show {
+  border-style: dashed;
+}
+
+aside.greymon-options {
+  margin: 0.75em 0;
+  padding: 0.25em 0.75em;
+  border-left: 4px solid var(--color-border-highlight, #c9593f);
+  background: rgba(0, 0, 0, 0.05);
+}
+
+aside.greymon-options p {
+  margin: 0.25em 0;
+}
