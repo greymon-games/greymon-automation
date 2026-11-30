@@ -4,9 +4,11 @@
   "type": "module",
   "description": "Development tooling for the Greymon Automation Foundry module. Not shipped in the module zip.",
   "scripts": {
-    "test": "vitest run"
+    "test": "vitest run",
+    "spoiler-check": "node tools/spoiler-check.mjs"
   },
   "devDependencies": {
+    "happy-dom": "^21.0.4",
     "vitest": "^3.2.0"
   }
 }
