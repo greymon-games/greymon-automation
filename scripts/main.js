@@ -17,8 +17,10 @@
 // a success (or 1 minute passing) ends the effect.
 //
 // The Run Sheet controls for synced vault journal pages (@GoTo, @Show) live in run-sheet/.
+// The GM tools (world macros that call api.gmTools.run) live in gm-tools/.
 
 import "./run-sheet/index.js";
+import { checkOnLoad, gmToolsApi } from "./gm-tools/index.js";
 
 const MODULE_ID = "greymon-automation";
 let socket = null;
@@ -36,7 +38,9 @@ Hooks.once("ready", () => {
     ready: () => !!socket && !!game.users.activeGM,
     forceSave: (args) => runAsGM("forceSave", args),
     searingSmite: (args) => runAsGM("searingSmite", args),
+    gmTools: gmToolsApi(),
   };
+  checkOnLoad();
 });
 
 async function runAsGM(name, args) {

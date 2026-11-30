@@ -41,6 +41,34 @@ The controls also work in a detached journal window ("Detach Window"), but their
 
 The module holds no campaign values: scene names, sounds and image URLs come from the synced pages.
 
+## GM tools (world macros that run module code)
+
+Some general GM tools ship as code in this module, in `scripts/gm-tools/<tool>/`. Each tool keeps a
+world macro with a stable name and ID, so journal links and hotbar slots keep working, but the macro
+holds only a fixed stub:
+
+```js
+const gmTools = game.modules.get("greymon-automation")?.api?.gmTools;
+if (!gmTools) return ui.notifications.error("<Name> needs the Greymon Automation module. Enable it in Manage Modules.");
+return gmTools.run("<tool>", { scope, event: scope?.event ?? globalThis.event, macro: this });
+```
+
+A new module version changes the tools' code; nobody edits the macros. `macro.execute({...})`
+arguments reach the tool as `scope`. Every tool except Find my token refuses players.
+
+`api.gmTools` also has `check()` (is each tool's macro still its stub?), `restore()` and `tools` (the
+list of tools, names and macro IDs).
+
+**Hand edits.** When a GM loads the world, the module compares each tool's macro with its stub. If one
+was changed or deleted, the GM sees a notice naming it, and nothing is changed. *Configure Settings,
+Greymon Automation, Restore GM tool macros* puts them back with the same names and IDs. The old
+versions are kept first in the GM-only journal "Greymon Automation Restore Log". That same restore
+turns an existing macro full of code into a stub the first time a tool ships.
+
+**Settings** (world, GM only): *Forge campaign folder*, *Sync folder* (default `_sync`), *Player
+journals* (comma-separated journal names, `*` matches any text) and *Countdown end sound* (a Kenku
+sound, `Soundboard|Sound`). A tool that needs an empty setting stops with a message naming it.
+
 ## Install
 
 Manifest URL: `https://raw.githubusercontent.com/mrossland/greymon-automation/main/module.json`
@@ -49,6 +77,10 @@ To release an update: raise `version` in `module.json`, rebuild `dist/module.zip
 
 ## Development
 
-`npm install`, then `npm test` runs the Vitest tests for the Run Sheet logic (`scripts/run-sheet/logic.js`).
+`npm install`, then `npm test` runs the Vitest tests for the Run Sheet logic (`scripts/run-sheet/logic.js`) and each GM tool's `logic.js`.
+
+This repository is public. `npm run spoiler-check` must pass before each commit: it checks every
+tracked file and `dist/module.zip` against a private deny list kept outside this repository, and
+fails if the list isn't there.
 
 Requires socketlib.

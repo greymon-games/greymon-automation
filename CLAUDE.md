@@ -31,11 +31,23 @@ repository use the same names as the spec folders (for example `001-run-sheet-bu
 - Test builds on a slice branch count up 1.0.x with `manifest` and `download` pointing at that
   branch, and must raise the version or the Forge won't see them.
 
+## GM tools
+
+`scripts/gm-tools/` holds general GM tools that used to be code in world macros (Slice 5). Each
+world macro is a fixed stub (`stub.js`) calling `api.gmTools.run("<tool>")`; never put tool code in a
+macro. `registry.js` lists the tools a build ships, with each macro's name and ID: add a tool's entry
+in the same commit as its code. Each tool is `<tool>/logic.js` (pure, Vitest) plus a thin
+`<tool>/index.js` whose default export takes `{ scope, event, macro, entry }`.
+
+Before every commit, `npm run spoiler-check` must pass, and the diff must be read for story content.
+The deny list is private, at `../greymon-platform/docs/public-repo-denylist.txt`; never copy it here.
+
 ## Tests
 
 ```bash
 npm install   # once
-npm test      # Vitest, for the pure logic in scripts/run-sheet/
+npm test      # Vitest, for the pure logic in scripts/run-sheet/ and scripts/gm-tools/
+npm run spoiler-check   # before every commit (public repository)
 ```
 
 Code that only runs inside Foundry stays thin; its checks are the live checks in each slice's
