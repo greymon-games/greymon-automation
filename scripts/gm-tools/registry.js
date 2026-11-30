@@ -8,7 +8,11 @@ export const OWNERSHIP = Object.freeze({ NONE: 0, LIMITED: 1, OBSERVER: 2, OWNER
 /** The one tool players may run. */
 const PLAYER_TOOL = "find-my-token";
 
-export const GM_TOOLS = Object.freeze([]);
+const GM = { folder: "GM", ownership: { default: OWNERSHIP.NONE }, gmOnly: true, firstVersion: "1.3.0" };
+
+export const GM_TOOLS = Object.freeze([
+  { tool: "preload-scenes", name: "Preload Scenes", macroId: "exyDG2sEJybYqxBP", ...GM },
+]);
 
 /** Problems with one entry, as short sentences. Empty when the entry is valid. */
 export function validateEntry(e) {
