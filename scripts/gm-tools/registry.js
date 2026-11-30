@@ -19,6 +19,7 @@ export const GM_TOOLS = Object.freeze([
   { tool: "obs-combat-recorder", name: "OBS Combat Recorder", macroId: "sOqVfgNMbqeNgdnH", ...GM },
   { tool: "add-squads", name: "Add Squads to Combat", macroId: "Q1jAxRivOhJHmXKi", ...GM },
   { tool: "player-battle-countdown", name: "Player Battle Countdown", macroId: "nCW9QPKWcn2xiAxI", ...GM },
+  { tool: "vault-journal-snapshot", name: "Vault Journal Snapshot", macroId: "chStH3LsroCKN8Qg", ...GM },
   { tool: "find-my-token", name: "Find my token", macroId: "fqiugsfvfqTOLE3M", gmOnly: false, folder: "Party", ownership: { default: OWNERSHIP.OBSERVER }, firstVersion: "1.3.0" },
 ]);
 
