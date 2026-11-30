@@ -12,6 +12,7 @@ const GM = { folder: "GM", ownership: { default: OWNERSHIP.NONE }, gmOnly: true,
 
 export const GM_TOOLS = Object.freeze([
   { tool: "preload-scenes", name: "Preload Scenes", macroId: "exyDG2sEJybYqxBP", ...GM },
+  { tool: "find-my-token", name: "Find my token", macroId: "fqiugsfvfqTOLE3M", gmOnly: false, folder: "Party", ownership: { default: OWNERSHIP.OBSERVER }, firstVersion: "1.3.0" },
 ]);
 
 /** Problems with one entry, as short sentences. Empty when the entry is valid. */
