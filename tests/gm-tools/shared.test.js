@@ -178,3 +178,36 @@ describe("restoreLogHtml", () => {
     expect(html).toContain("Recreated: Other Tool (QwErTy1234567890)");
   });
 });
+
+describe("registry at release 1.3.0", () => {
+  // The 11 GM tools, their world macro names and IDs, folders and default ownership, as read from
+  // the live world on 2026-11-29 (Slice 5 data model). A change here changes what Restore writes.
+  const expected = [
+    ["add-squads", "Add Squads to Combat", "Q1jAxRivOhJHmXKi"],
+    ["scene-starting-point", "Scene Starting Point", "rXuuZSsElCUd3EGa"],
+    ["vault-journal-sync", "Vault Journal Sync", "GAldGY9d1WhVqH7V"],
+    ["vault-journal-snapshot", "Vault Journal Snapshot", "chStH3LsroCKN8Qg"],
+    ["preload-scenes", "Preload Scenes", "exyDG2sEJybYqxBP"],
+    ["hotbar-manager", "Hotbar Manager", "AtPgi2ZLD38hiwdT"],
+    ["token-finder", "Token finder", "81oXuUsUiVYMemwN"],
+    ["obs-combat-recorder", "OBS Combat Recorder", "sOqVfgNMbqeNgdnH"],
+    ["audit-token-display", "Audit Token Display", "Lk2Fos5G789CUbTd"],
+    ["player-battle-countdown", "Player Battle Countdown", "nCW9QPKWcn2xiAxI"],
+    ["find-my-token", "Find my token", "fqiugsfvfqTOLE3M"],
+  ];
+  it("has exactly the 11 GM tools with their names and macro IDs", () => {
+    expect(GM_TOOLS).toHaveLength(11);
+    const actual = GM_TOOLS.map((e) => [e.tool, e.name, e.macroId]);
+    expect(actual).toEqual(expect.arrayContaining(expected));
+  });
+  it("puts the GM tools in the GM folder, GM only, and Find my token in Party for players", () => {
+    for (const e of GM_TOOLS) {
+      if (e.tool === "find-my-token") {
+        expect(e).toMatchObject({ gmOnly: false, folder: "Party", ownership: { default: OWNERSHIP.OBSERVER } });
+      } else {
+        expect(e).toMatchObject({ gmOnly: true, folder: "GM", ownership: { default: OWNERSHIP.NONE } });
+      }
+      expect(e.firstVersion).toBe("1.3.0");
+    }
+  });
+});
