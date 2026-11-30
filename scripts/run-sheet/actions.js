@@ -42,6 +42,12 @@ export function attachControlListeners(root) {
   for (const el of controls) el.addEventListener("click", handleControlClick);
 }
 
+/** Play one Kenku soundboard sound through Greymon Voice, on the Kenku queue, with the same
+ * request and messages as an @Sound button. Used by Player Battle Countdown (FR-016). */
+export function playKenkuSound({ soundboard, sound }, label) {
+  return enqueueKenku(() => callBot("sound", label, { soundboard, sound, action: "play" }));
+}
+
 async function botToken() {
   return getToken();
 }

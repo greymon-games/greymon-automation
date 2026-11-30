@@ -1,6 +1,6 @@
 # Greymon Automation
 
-A small Foundry VTT module for the *Breaking the Green Circle* campaign (D&D 5e, 2024 rules, Foundry V13/V14).
+A small Foundry VTT module for Greymon games (D&D 5e, 2024 rules, Foundry V13/V14).
 
 Player macros can't roll saving throws for monsters or change them. This module uses [socketlib](https://github.com/manuelVo/foundryvtt-socketlib) to run those steps on the GM's client and send the result back to the player's macro.
 
@@ -13,7 +13,7 @@ const api = game.modules.get("greymon-automation")?.api;
 - `api.forceSave({ targetUuid, sourceTokenUuid, ability, dc, source, onFail: { prone, pushFeet } })` rolls the target's saving throw. On a failure it can push the target straight away from the source token (stopping at walls and other tokens) and give it the Prone condition. Returns `{ name, total, dc, success, prone, pushed, blocked, legendary }`.
 - `api.searingSmite({ targetUuid, casterName, dc, dice })` puts a Searing Smite effect on the target. At the start of each of its turns in combat, the GM client rolls and applies the fire damage, then rolls the Constitution save; a success, or one minute passing, ends it.
 
-Used by the Hammer of Faith macro (Valorian Hammerheart). A GM must be logged in.
+Used by player attack macros that push, knock prone or burn their targets. A GM must be logged in.
 
 ## Run Sheet controls (GM only)
 
@@ -41,6 +41,34 @@ The controls also work in a detached journal window ("Detach Window"), but their
 
 The module holds no campaign values: scene names, sounds and image URLs come from the synced pages.
 
+## GM tools (world macros that run module code)
+
+Some general GM tools ship as code in this module, in `scripts/gm-tools/<tool>/`. Each tool keeps a
+world macro with a stable name and ID, so journal links and hotbar slots keep working, but the macro
+holds only a fixed stub:
+
+```js
+const gmTools = game.modules.get("greymon-automation")?.api?.gmTools;
+if (!gmTools) return ui.notifications.error("<Name> needs the Greymon Automation module. Enable it in Manage Modules.");
+return gmTools.run("<tool>", { scope, event: scope?.event ?? globalThis.event, macro: this });
+```
+
+A new module version changes the tools' code; nobody edits the macros. `macro.execute({...})`
+arguments reach the tool as `scope`. Every tool except Find my token refuses players.
+
+`api.gmTools` also has `check()` (is each tool's macro still its stub?), `restore()` and `tools` (the
+list of tools, names and macro IDs).
+
+**Hand edits.** When a GM loads the world, the module compares each tool's macro with its stub. If one
+was changed or deleted, the GM sees a notice naming it, and nothing is changed. *Configure Settings,
+Greymon Automation, Restore GM tool macros* puts them back with the same names and IDs. The old
+versions are kept first in the GM-only journal "Greymon Automation Restore Log". That same restore
+turns an existing macro full of code into a stub the first time a tool ships.
+
+**Settings** (world, GM only): *Forge campaign folder*, *Sync folder* (default `_sync`), *Player
+journals* (comma-separated journal names, `*` matches any text) and *Countdown end sound* (a Kenku
+sound, `Soundboard|Sound`). A tool that needs an empty setting stops with a message naming it.
+
 ## Install
 
 Manifest URL: `https://raw.githubusercontent.com/mrossland/greymon-automation/main/module.json`
@@ -49,6 +77,10 @@ To release an update: raise `version` in `module.json`, rebuild `dist/module.zip
 
 ## Development
 
-`npm install`, then `npm test` runs the Vitest tests for the Run Sheet logic (`scripts/run-sheet/logic.js`).
+`npm install`, then `npm test` runs the Vitest tests for the Run Sheet logic (`scripts/run-sheet/logic.js`) and each GM tool's `logic.js`.
+
+This repository is public. `npm run spoiler-check` must pass before each commit: it checks every
+tracked file and `dist/module.zip` against a private deny list kept outside this repository, and
+fails if the list isn't there.
 
 Requires socketlib.
