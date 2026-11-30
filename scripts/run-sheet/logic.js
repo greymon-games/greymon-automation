@@ -41,7 +41,7 @@ export function shareImagePayload(src, title) {
   return { image: src, title: title ?? "", caption: "", uuid: null, showTitle: Boolean(title) };
 }
 
-/** The fetch() arguments for any Green Circle Voice POST route. */
+/** The fetch() arguments for any Greymon Voice POST route. */
 export function buildRequest(botUrl, token, path, body) {
   return {
     url: `${String(botUrl).replace(/\/+$/, "")}${path}`,
@@ -53,7 +53,7 @@ export function buildRequest(botUrl, token, path, body) {
   };
 }
 
-/** The fetch() arguments for Green Circle Voice's POST /kenku/ambience. */
+/** The fetch() arguments for Greymon Voice's POST /kenku/ambience. */
 export function buildAmbienceRequest(botUrl, token, { soundboard, sounds }) {
   return buildRequest(botUrl, token, "/kenku/ambience", { soundboard, sounds });
 }

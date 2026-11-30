@@ -1,4 +1,4 @@
-// The Green Circle Voice API token lives only in this browser's localStorage, never in world
+// The Greymon Voice API token lives only in this browser's localStorage, never in world
 // data, the module or any repository. Asked for on the first @GoTo click.
 
 const KEY = "gcv.token";
@@ -10,7 +10,7 @@ export async function getToken() {
 
   const value = await foundry.applications.api.DialogV2.prompt({
     window: { title: "Voice bot token" },
-    content: `<p>Enter the Green Circle Voice API token (API_TOKEN in the bot's .env).
+    content: `<p>Enter the Greymon Voice API token (API_TOKEN in the bot's .env).
       It is kept in this browser only.</p>
       <input type="password" name="token" autocomplete="off" autofocus>`,
     ok: { label: "Save", callback: (_event, button) => button.form.elements.token.value },

@@ -9,7 +9,7 @@ import { ResetTokenMenu } from "./token.js";
 Hooks.once("init", () => {
   game.settings.register(MODULE_ID, "botUrl", {
     name: "Voice bot address",
-    hint: "Green Circle Voice local API, reached from the GM's browser on the Mac running it.",
+    hint: "Greymon Voice local API, reached from the GM's browser on the Mac running it.",
     scope: "world",
     config: true,
     restricted: true,

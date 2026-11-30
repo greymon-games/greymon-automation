@@ -1,4 +1,4 @@
-// Calls to Green Circle Voice, and the click queues.
+// Calls to Greymon Voice, and the click queues.
 
 import { buildRequest } from "./logic.js";
 

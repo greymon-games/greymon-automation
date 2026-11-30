@@ -19,14 +19,14 @@ Used by the Hammer of Faith macro (Valorian Hammerheart). A GM must be logged in
 
 Journal pages synced from the campaign's Obsidian vault can carry two tags. The vault sync writes them; nobody types them by hand.
 
-- `@GoTo[<scene>|<soundboard>|<sound 1>;<sound 2>]{label}` is a **scene button**. One click activates the Foundry scene, which moves every player to it, then asks the Green Circle Voice bot to make that Kenku FM soundboard play exactly those sounds (an empty list means silence). The scene switches even if the bot or Kenku is down, and the GM sees a short message either way.
+- `@GoTo[<scene>|<soundboard>|<sound 1>;<sound 2>]{label}` is a **scene button**. One click activates the Foundry scene, which moves every player to it, then asks the Greymon Voice bot to make that Kenku FM soundboard play exactly those sounds (an empty list means silence). The scene switches even if the bot or Kenku is down, and the GM sees a short message either way.
 - `@Show[<image URL>]{label}` or `@Show[<image URL>|<player title>]{label}` is a **show link**. One click shows the image to every connected player, titled only if a player title is given. The label is never shown to players.
 
 Both render only for GM users. Players see nothing, even on a page shared with them by mistake.
 
 Recorded lines, Kenku sounds and music (also written by the vault sync):
 
-- `@Clip[<vault-relative path>]{label}` draws **▶ label** followed by a **■** stop control. ▶ plays that recording through the Green Circle Voice bot (a new clip or line cuts off whatever it is playing); ■ stops speech. `@Clip[]{label}` is a stop-speech control on its own.
+- `@Clip[<vault-relative path>]{label}` draws **▶ label** followed by a **■** stop control. ▶ plays that recording through the Greymon Voice bot (a new clip or line cuts off whatever it is playing); ■ stops speech. `@Clip[]{label}` is a stop-speech control on its own.
 - `@Sound[<soundboard>|<sound>]{label}` plays one Kenku sound, layered over everything else; `@Sound[<soundboard>|<sound>|stop]{label}` stops it.
 - `@Music[<playlist>]{label}` starts a Kenku playlist, replacing any music playing; `@Music[]{label}` stops the music. Soundboard sounds keep playing either way.
 
