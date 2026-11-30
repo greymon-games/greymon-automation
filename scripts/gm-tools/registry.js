@@ -12,6 +12,8 @@ const GM = { folder: "GM", ownership: { default: OWNERSHIP.NONE }, gmOnly: true,
 
 export const GM_TOOLS = Object.freeze([
   { tool: "preload-scenes", name: "Preload Scenes", macroId: "exyDG2sEJybYqxBP", ...GM },
+  { tool: "token-finder", name: "Token finder", macroId: "81oXuUsUiVYMemwN", ...GM },
+  { tool: "audit-token-display", name: "Audit Token Display", macroId: "Lk2Fos5G789CUbTd", ...GM },
   { tool: "find-my-token", name: "Find my token", macroId: "fqiugsfvfqTOLE3M", gmOnly: false, folder: "Party", ownership: { default: OWNERSHIP.OBSERVER }, firstVersion: "1.3.0" },
 ]);
 
