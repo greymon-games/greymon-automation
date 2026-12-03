@@ -29,7 +29,7 @@ describe("escapeHtml", () => {
 });
 
 describe("sha256Hex", () => {
-  // Hex computed by the sync converter: greymon_voice.sync.snapshot.fingerprint(text).
+  // Hex computed by the sync converter: greymon_sync.snapshot.fingerprint(text) (greymon-sync).
   // The macros and the converter must agree, or every page would look changed in Foundry.
   it("matches the converter's fingerprint for UTF-8 text", async () => {
     expect(await sha256Hex("<p>Café — “quoted” text, and a line\nbreak.</p>"))
