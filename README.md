@@ -71,7 +71,7 @@ sound, `Soundboard|Sound`). A tool that needs an empty setting stops with a mess
 
 ## Install
 
-Manifest URL: `https://raw.githubusercontent.com/mrossland/greymon-automation/main/module.json`
+Manifest URL: `https://raw.githubusercontent.com/greymon-games/greymon-automation/main/module.json`
 
 To release an update: raise `version` in `module.json`, rebuild `dist/module.zip` from `module.json`, `scripts/`, `styles/`, `README.md` and `LICENSE` (not `node_modules/`, `tests/` or `package.json`), and push to `main`.
 
