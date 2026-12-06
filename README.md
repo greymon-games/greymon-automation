@@ -43,6 +43,14 @@ The controls also work in a detached journal window ("Detach Window"), but their
 
 The module holds no campaign values: scene names, sounds and image URLs come from the synced pages.
 
+## Sound Search (GM only)
+
+Finds a sound by name and plays it without a `@Play` tag. Open it with the **Sound Search** button at the top of the Playlists sidebar, with Control+Shift+S (change it in *Configure Controls*), or from a macro with `game.modules.get("greymon-automation").api.soundSearch.open()`.
+
+Type part of a name: every sound whose folder or name holds each word you type is listed, names that start with what you typed first. Pick a kind (Ambience, Music, Effects, Dialogue) to narrow the list, or browse a kind with nothing typed. Click a result, or press Enter for the first one, and it plays exactly as a `@Play` button would, on the bot its folder names; an ambience mix crossfades the ambience. Mixes not yet built are listed but can't be played.
+
+The list comes from Greymon Voice (`GET /audio/search`, which reads the vault), so it needs the bot running on this computer and the same token as the Run Sheet buttons. If the bot is down the window says so; nothing else is affected.
+
 ## GM tools (world macros that run module code)
 
 Some general GM tools ship as code in this module, in `scripts/gm-tools/<tool>/`. Each tool keeps a
