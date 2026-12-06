@@ -75,6 +75,15 @@ export function registerGmToolSettings() {
       default: def.default,
     });
   }
+  game.settings.register(MODULE_ID, "preloadAfterGoTo", {
+    name: "Preload next scenes after a scene button",
+    hint: "After a Run Sheet scene button switches the scene, Preload Scenes loads the scenes that page's options lead to for everyone connected. Messages only when something is wrong.",
+    scope: "world",
+    config: true,
+    restricted: true,
+    type: Boolean,
+    default: true,
+  });
   game.settings.registerMenu(MODULE_ID, "restoreGmTools", {
     name: "GM tool macros",
     label: "Restore GM tool macros",
