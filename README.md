@@ -24,14 +24,15 @@ Journal pages synced from the campaign's Obsidian vault can carry two tags. The 
 
 Both render only for GM users. Players see nothing, even on a page shared with them by mistake.
 
-Recorded lines, stopping a bot, Kenku sounds and music (also written by the vault sync):
+Recorded lines, playing and stopping sounds, and the retired Kenku tags (also written by the vault sync):
 
 - `@Clip[<vault-relative path>]{label}` draws **▶ label** followed by a **■** stop control. ▶ plays that recording through the Greymon Voice bot (a new clip or line cuts off whatever it is playing); ■ stops speech. `@Clip[]{label}` is a stop-speech control on its own.
+- `@Play[<vault path>]{label}` draws **▶ label**, which plays a file from the vault's `Assets/audio` on the bot its folder names: `Dialogue` or `Narration` on Greymon Voice, `Music` on Greymon Music (a folder under `Music` plays as a playlist, and the ambience dips until it ends), `SFX` on Greymon Effects (a file ending in "(Loop)" loops until the next effect), `Ambience` on Greymon Ambience.
 - `@Stop[<role>]{label}` draws **■ label**, which fades one bot out: `ambience`, `music`, `effects` or `dialogue` (cuts off the line), or `all` for all quiet.
 - `@Sound[<soundboard>|<sound>]{label}` plays one Kenku sound, layered over everything else; `@Sound[<soundboard>|<sound>|stop]{label}` stops it.
 - `@Music[<playlist>]{label}` starts a Kenku playlist, replacing any music playing; `@Music[]{label}` stops the music. Soundboard sounds keep playing either way.
 
-Speech clicks and audio clicks (ambience, stop, Kenku) are queued separately, so stopping speech never waits behind a scene switch.
+Speech clicks and audio clicks (ambience, play, stop, Kenku) are queued separately, so stopping speech never waits behind a scene switch.
 
 The controls also work in a detached journal window ("Detach Window"), but their messages and the token prompt appear in the main Foundry window.
 

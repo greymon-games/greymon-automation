@@ -5,8 +5,8 @@
 // detached window), and gives the control its own click listener.
 
 import {
-  CLIP_PATTERN, GOTO_PATTERN, MUSIC_PATTERN, SHOW_PATTERN, SOUND_PATTERN, STOP_PATTERN,
-  parseClip, parseGoTo, parseMusic, parseShow, parseSound, parseStop,
+  CLIP_PATTERN, GOTO_PATTERN, MUSIC_PATTERN, PLAY_PATTERN, SHOW_PATTERN, SOUND_PATTERN, STOP_PATTERN,
+  parseClip, parseGoTo, parseMusic, parsePlay, parseShow, parseSound, parseStop,
 } from "./logic.js";
 import { attachControlListeners } from "./actions.js";
 
@@ -66,6 +66,17 @@ export function registerEnrichers() {
         group.classList.add("greymon-clip-group");
         group.append(control("greymon-clip", "fa-play", label, { path }), stopSpeech());
         return group;
+      },
+      onRender: attachControlListeners,
+    },
+    {
+      // ▶ label : play a vault sound on the bot its folder names.
+      id: "greymon-play",
+      pattern: PLAY_PATTERN,
+      enricher: async (match) => {
+        if (!game.user?.isGM) return nothing();
+        const { path, label } = parsePlay(match);
+        return control("greymon-play", "fa-play", label, { path });
       },
       onRender: attachControlListeners,
     },

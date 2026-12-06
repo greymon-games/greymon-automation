@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  PLAY_PATTERN,
+  parsePlay,
   STOP_PATTERN,
   STOP_ROLES,
   parseStop,
@@ -224,5 +226,45 @@ describe("play (Slice 10: /audio/play)", () => {
   it("names a refused path", () => {
     expect(actionMessage("play", "Gong", { status: 400, body: { error: "Sound not found: x" } }).text)
       .toBe("Not played: Sound not found: x");
+  });
+});
+
+describe("@Play (Slice 10)", () => {
+  const all = (text) => [...text.matchAll(PLAY_PATTERN)].map(parsePlay);
+  const ok = (body) => ({ status: 200, body });
+
+  it("parses a vault path and a label", () => {
+    expect(all("@Play[Assets/audio/Chapter 9/SFX/Road/Alarm Bell.mp3]{Alarm} · @Play[ Assets/audio/Chapter 9/Music/Chase ]{Chase}"))
+      .toEqual([
+        { path: "Assets/audio/Chapter 9/SFX/Road/Alarm Bell.mp3", label: "Alarm" },
+        { path: "Assets/audio/Chapter 9/Music/Chase", label: "Chase" },
+      ]);
+  });
+
+  it("keeps brackets in a file name out, and needs a path", () => {
+    expect(all("@Play[]{Nothing} @Play[a|b]{Pipe}")).toEqual([]);
+  });
+
+  it("posts the path to /audio/play", () => {
+    expect(requestFor("play", { path: "Assets/audio/Chapter 9/Music/Chase" }))
+      .toEqual({ path: "/audio/play", body: { path: "Assets/audio/Chapter 9/Music/Chase" } });
+  });
+
+  it("names the title and the bot", () => {
+    expect(actionMessage("play", "Alarm", ok({ type: "effects", playing: "Alarm Bell", loop: false,
+      bots: { effects: "ok" } })).text).toBe("▶ Alarm Bell (Effects)");
+    expect(actionMessage("play", "Chase", ok({ type: "music", playing: "Chase 1", tracks: 3,
+      bots: { music: "ok", ambience: "ok" } })).text).toBe("▶ Chase 1 (Music)");
+    expect(actionMessage("play", "Offer", ok({ type: "dialogue", playing: "The Offer",
+      bots: { dialogue: "ok" } })).text).toBe("▶ The Offer (Dialogue)");
+  });
+
+  it("warns when the bot is down, and names the refusal", () => {
+    expect(actionMessage("play", "Chase", ok({ type: "music", playing: null, tracks: 3,
+      bots: { music: "Greymon Music is not running" } }))).toEqual({
+      level: "warn", text: "Greymon Music is not running.", clearToken: false,
+    });
+    const error = "Can't tell which bot plays Assets/audio/Chapter 9/Other/x.mp3: it is not in a Dialogue, Narration, Music, Ambience or SFX folder.";
+    expect(actionMessage("play", "X", { status: 400, body: { error } }).text).toBe(`Not played: ${error}`);
   });
 });

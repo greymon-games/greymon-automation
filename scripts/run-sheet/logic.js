@@ -6,6 +6,7 @@
 //   @GoTo[<scene name>|<mix>]{<label>}      switch scene, then crossfade ambience to the mix
 //   @GoTo[<scene name>|]{<label>}           switch scene, then fade ambience out
 //   @Show[<image URL>]{<label>}  or  @Show[<image URL>|<player title>]{<label>}   show an image
+//   @Play[<vault path>]{<label>}             play on the right bot (see below)
 //   @Stop[<role>]{<label>}                   fade a bot out (see below)
 //
 // See specs/010-discord-audio-bots/contracts/journal-tags.md in the greymon-platform repository.
@@ -56,15 +57,26 @@ export function buildAmbienceRequest(botUrl, token, mix) {
   return buildRequest(botUrl, token, "/audio/ambience", { mix: mix ?? "" });
 }
 
-// ---- Slice 10: stop a bot ----------------------------------------------------------------------
+// ---- Slice 10: play on the right bot, stop a bot -------------------------------------------------
 //
-//   @Stop[<role>]{<label>}    fade one bot out: ambience, music, effects, dialogue, or all (all quiet)
+//   @Play[<vault path>]{<label>}   play a file (or a Music folder as a playlist) on the bot its
+//                                  folder names: Dialogue, Music, Effects or Ambience
+//   @Stop[<role>]{<label>}         fade one bot out: ambience, music, effects, dialogue, or all (all quiet)
 
 /** The roles @Stop may name. */
 export const STOP_ROLES = ["ambience", "music", "effects", "dialogue", "all"];
 
 /** Matches a stop tag. Groups: role, label. */
 export const STOP_PATTERN = /@Stop\[([^\]|]*)\]\{([^}]+)\}/g;
+
+/** Matches a play tag: @Play[<vault path>]{<label>}. Groups: path, label. The folder picks the bot. */
+export const PLAY_PATTERN = /@Play\[([^\]|]+)\]\{([^}]+)\}/g;
+
+/** { path, label } */
+export function parsePlay(match) {
+  const [, path, label] = match;
+  return { path: clean(path), label: clean(label) };
+}
 
 /** { role (lower case), label } */
 export function parseStop(match) {

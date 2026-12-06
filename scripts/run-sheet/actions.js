@@ -16,6 +16,7 @@ const ACTIONS = {
   "greymon-show": (el) => showImage(el.dataset),
   "greymon-clip": (el) => enqueueSpeech(() => callBot("clip", label(el), { path: el.dataset.path })),
   "greymon-stop-speech": (el) => enqueueSpeech(() => callBot("stop", label(el) || "Stop", {})),
+  "greymon-play": (el) => enqueueAudio(() => callBot("play", label(el), { path: el.dataset.path })),
   "greymon-audio-stop": (el) => enqueueAudio(() => callBot("audio-stop", label(el), { role: el.dataset.role })),
   "greymon-sound": (el) => enqueueAudio(() => callBot("sound", label(el), {
     soundboard: el.dataset.soundboard, sound: el.dataset.sound, action: el.dataset.action,
