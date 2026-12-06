@@ -18,9 +18,11 @@
 //
 // The Run Sheet controls for synced vault journal pages (@GoTo, @Show) live in run-sheet/.
 // The GM tools (world macros that call api.gmTools.run) live in gm-tools/.
+// Sound Search (find a sound by name and play it on the audio bots) lives in sound-search/.
 
 import "./run-sheet/index.js";
 import { checkOnLoad, gmToolsApi } from "./gm-tools/index.js";
+import { openSoundSearch } from "./sound-search/index.js";
 
 const MODULE_ID = "greymon-automation";
 let socket = null;
@@ -39,6 +41,7 @@ Hooks.once("ready", () => {
     forceSave: (args) => runAsGM("forceSave", args),
     searingSmite: (args) => runAsGM("searingSmite", args),
     gmTools: gmToolsApi(),
+    soundSearch: Object.freeze({ open: openSoundSearch }),
   };
   checkOnLoad();
 });
