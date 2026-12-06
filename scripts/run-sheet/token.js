@@ -3,6 +3,11 @@
 
 const KEY = "gcv.token";
 
+/** The stored token, without asking for one (null if none). */
+export function storedToken() {
+  return window.localStorage.getItem(KEY);
+}
+
 /** The stored token, or prompt the GM for it. Returns null if the GM cancels. */
 export async function getToken() {
   const stored = window.localStorage.getItem(KEY);

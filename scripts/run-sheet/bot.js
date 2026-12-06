@@ -5,17 +5,19 @@ import { buildAmbienceRequest, buildRequest } from "./logic.js";
 // Greymon Voice gives each audio bot 3 seconds before reporting it down, so wait a little longer.
 const TIMEOUT_MS = 5000;
 
-/** POST to a bot route. Returns { status, body } or { networkError: true }. */
-export async function post(botUrl, token, path, body) {
-  return send(buildRequest(botUrl, token, path, body));
+/** POST to a bot route. Returns { status, body, durationMs } or { networkError: true, durationMs }. */
+export async function post(botUrl, token, path, body, traceparent) {
+  return send(buildRequest(botUrl, token, path, body, traceparent));
 }
 
 async function send({ url, init }) {
+  const started = performance.now();
   let response;
   try {
     response = await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
   } catch {
-    return { networkError: true };          // bot not running, blocked request or timeout
+    // bot not running, blocked request or timeout
+    return { networkError: true, durationMs: performance.now() - started };
   }
   let data = null;
   try {
@@ -23,12 +25,18 @@ async function send({ url, init }) {
   } catch {
     /* no JSON body */
   }
-  return { status: response.status, body: data };
+  return { status: response.status, body: data, durationMs: performance.now() - started };
 }
 
 /** POST /audio/ambience: crossfade to a mix, or "" to fade ambience out. */
-export function setAmbience(botUrl, token, mix) {
-  return send(buildAmbienceRequest(botUrl, token, mix));
+export function setAmbience(botUrl, token, mix, traceparent) {
+  return send(buildAmbienceRequest(botUrl, token, mix, traceparent));
+}
+
+/** POST /log (Slice 8). Fire and forget: a click's report never waits on it, and a failure is
+ * silent because the GM has already been told the click's own result. */
+export function sendLog(botUrl, token, record, traceparent) {
+  return send(buildRequest(botUrl, token, "/log", record, traceparent)).catch(() => ({ networkError: true }));
 }
 
 function makeQueue() {

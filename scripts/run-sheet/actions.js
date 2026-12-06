@@ -3,8 +3,9 @@
 // fallback listener.
 
 import { actionMessage, requestFor, shareImagePayload } from "./logic.js";
-import { enqueueAudio, enqueueScene, enqueueSpeech, post, setAmbience } from "./bot.js";
-import { clearToken, getToken } from "./token.js";
+import { enqueueAudio, enqueueScene, enqueueSpeech, post, sendLog, setAmbience } from "./bot.js";
+import { clickLog, makeMissedLog, newTraceparent, sceneLog } from "./telemetry.js";
+import { clearToken, getToken, storedToken } from "./token.js";
 
 export const MODULE_ID = "greymon-automation";
 
@@ -50,10 +51,24 @@ async function botToken() {
   return getToken();
 }
 
-function report(kind, text, result) {
-  const { level, text: message, clearToken: clear } = actionMessage(kind, text, result);
-  if (clear) clearToken();
-  ui.notifications[level](message);
+const botUrl = () => game.settings.get(MODULE_ID, "botUrl");
+
+/** Clicks made while Greymon Voice was down, sent once it answers again (Slice 8). */
+const missed = makeMissedLog();
+
+function report(kind, text, result, token, traceparent) {
+  const message = actionMessage(kind, text, result);
+  if (message.clearToken) clearToken();
+  ui.notifications[message.level](message.text);
+  logClick(clickLog(kind, text, result, result.durationMs ?? 0, message), result, token, traceparent);
+}
+
+/** Report a click to Greymon Voice's /log in the click's trace; never waits, never shows anything. */
+function logClick(record, result, token, traceparent) {
+  if (result.networkError) return missed.add(record);
+  if (result.status === 401) return;                 // the token is wrong: nothing will be taken
+  for (const old of missed.drain()) sendLog(botUrl(), token, { ...old, event: "missed-click" }, newTraceparent());
+  sendLog(botUrl(), token, record, traceparent);
 }
 
 /** Clip, stop speech, play or stop a bot: one bot call and one message. */
@@ -61,8 +76,9 @@ async function callBot(kind, text, data) {
   const token = await botToken();
   if (!token) return ui.notifications.warn("Not done: no voice bot token.");
   const { path, body } = requestFor(kind, data);
-  const result = await post(game.settings.get(MODULE_ID, "botUrl"), token, path, body);
-  report(kind, text, result);
+  const traceparent = newTraceparent();
+  const result = await post(botUrl(), token, path, body, traceparent);
+  report(kind, text, result, token, traceparent);
 }
 
 /** Queue the scene switch on its own queue (never waiting for audio; the last scene clicked wins),
@@ -71,16 +87,35 @@ async function callBot(kind, text, data) {
 async function goTo({ scene: sceneName, mix }, text) {
   const scene = game.scenes.getName(sceneName);
   if (!scene) return ui.notifications.error(`Scene not found: ${sceneName}`);
-  const switched = enqueueScene(() => scene.activate());
+  const traceparent = newTraceparent();         // the scene switch and its ambience: one trace
+  const switched = enqueueScene(() => activate(scene, text, traceparent));
   if (mix === undefined) return switched;
 
   const audio = enqueueAudio(async () => {
     const token = await botToken();
     if (!token) return ui.notifications.warn("Scene switched; ambience not changed (no token).");
-    const result = await setAmbience(game.settings.get(MODULE_ID, "botUrl"), token, mix);
-    report("ambience", text, result);
+    const result = await setAmbience(botUrl(), token, mix, traceparent);
+    report("ambience", text, result, token, traceparent);
   });
   return Promise.all([switched, audio]);
+}
+
+/** Activate a scene and report how long it took to Greymon Voice's /log (when a token is stored:
+ * a scene-only button never asks for one). A failed switch is still shown to the GM by Foundry. */
+async function activate(scene, text, traceparent) {
+  const started = performance.now();
+  let error = null;
+  try {
+    return await scene.activate();
+  } catch (err) {
+    error = err;
+    throw err;
+  } finally {
+    const token = storedToken();
+    if (token) {
+      sendLog(botUrl(), token, sceneLog(text, !error, performance.now() - started, error?.message), traceparent);
+    }
+  }
 }
 
 // Core's "shareImage" socket event (the one "Show Players" sends; confirmed on V14, task T006).

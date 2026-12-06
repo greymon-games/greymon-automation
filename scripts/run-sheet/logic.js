@@ -40,21 +40,20 @@ export function shareImagePayload(src, title) {
   return { image: src, title: title ?? "", caption: "", uuid: null, showTitle: Boolean(title) };
 }
 
-/** The fetch() arguments for any Greymon Voice POST route. */
-export function buildRequest(botUrl, token, path, body) {
+/** The fetch() arguments for any Greymon Voice POST route. A traceparent (Slice 8) joins the call
+ * to the click's trace. */
+export function buildRequest(botUrl, token, path, body, traceparent) {
+  const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+  if (traceparent) headers.traceparent = traceparent;
   return {
     url: `${String(botUrl).replace(/\/+$/, "")}${path}`,
-    init: {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    },
+    init: { method: "POST", headers, body: JSON.stringify(body) },
   };
 }
 
 /** The fetch() arguments for Greymon Voice's POST /audio/ambience ("" = fade ambience out). */
-export function buildAmbienceRequest(botUrl, token, mix) {
-  return buildRequest(botUrl, token, "/audio/ambience", { mix: mix ?? "" });
+export function buildAmbienceRequest(botUrl, token, mix, traceparent) {
+  return buildRequest(botUrl, token, "/audio/ambience", { mix: mix ?? "" }, traceparent);
 }
 
 // ---- Slice 10: play on the right bot, stop a bot -------------------------------------------------
