@@ -103,10 +103,10 @@ describe("actionMessage: success", () => {
     expect(actionMessage("music", "Stop", ok({ stopped: true })).text).toBe("Music stopped");
   });
 
-  it("ambience is unchanged from Slice 1", () => {
-    const result = ok({ started: ["A"], stopped: [], kept: ["B"] });
+  it("ambience is the same as ambienceMessage", () => {
+    const result = ok({ mix: "Oak Lodge - Day", unchanged: false, bots: { ambience: "ok" } });
     expect(actionMessage("ambience", "Go", result)).toEqual(ambienceMessage("Go", result));
-    expect(ambienceMessage("Go", result).text).toBe("Go: started A; kept B");
+    expect(ambienceMessage("Go", result).text).toBe("Ambience: Oak Lodge - Day");
   });
 });
 

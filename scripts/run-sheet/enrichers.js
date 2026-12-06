@@ -38,9 +38,8 @@ export function registerEnrichers() {
       pattern: GOTO_PATTERN,
       enricher: async (match) => {
         if (!game.user?.isGM) return nothing();
-        const { scene, soundboard, sounds, label } = parseGoTo(match);
-        return control("greymon-goto", "fa-map", label,
-          { scene, soundboard, sounds: JSON.stringify(sounds) });
+        const { scene, mix, label } = parseGoTo(match);
+        return control("greymon-goto", "fa-map", label, mix === null ? { scene } : { scene, mix });
       },
       onRender: attachControlListeners,
     },

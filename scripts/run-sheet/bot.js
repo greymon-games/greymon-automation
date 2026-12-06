@@ -1,12 +1,16 @@
 // Calls to Greymon Voice, and the click queues.
 
-import { buildRequest } from "./logic.js";
+import { buildAmbienceRequest, buildRequest } from "./logic.js";
 
-const TIMEOUT_MS = 2000;
+// Greymon Voice gives each audio bot 3 seconds before reporting it down, so wait a little longer.
+const TIMEOUT_MS = 5000;
 
 /** POST to a bot route. Returns { status, body } or { networkError: true }. */
 export async function post(botUrl, token, path, body) {
-  const { url, init } = buildRequest(botUrl, token, path, body);
+  return send(buildRequest(botUrl, token, path, body));
+}
+
+async function send({ url, init }) {
   let response;
   try {
     response = await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
@@ -22,9 +26,9 @@ export async function post(botUrl, token, path, body) {
   return { status: response.status, body: data };
 }
 
-/** POST /kenku/ambience (Slice 1). */
-export function setAmbience(botUrl, token, { soundboard, sounds }) {
-  return post(botUrl, token, "/kenku/ambience", { soundboard, sounds });
+/** POST /audio/ambience: crossfade to a mix, or "" to fade ambience out. */
+export function setAmbience(botUrl, token, mix) {
+  return send(buildAmbienceRequest(botUrl, token, mix));
 }
 
 function makeQueue() {
@@ -39,6 +43,6 @@ function makeQueue() {
 /** Clip and stop-speech clicks, in order. */
 export const enqueueSpeech = makeQueue();
 
-/** Scene, sound and music clicks (everything that changes Kenku), in order. Independent of speech,
- * so stopping speech never waits behind a scene switch. */
-export const enqueueKenku = makeQueue();
+/** Ambience, sound and music calls, in order, so rapid clicks play in order and the last scene's
+ * mix wins. Independent of speech, so stopping speech never waits behind them. */
+export const enqueueAudio = makeQueue();

@@ -2,28 +2,25 @@
 //
 // The synced journal pages carry two tags, written by the vault sync, never typed by hand:
 //
-//   @GoTo[<scene name>|<soundboard>|<sound 1>;<sound 2>…]{<label>}   switch scene and ambience
+//   @GoTo[<scene name>]{<label>}            switch scene only
+//   @GoTo[<scene name>|<mix>]{<label>}      switch scene, then crossfade ambience to the mix
+//   @GoTo[<scene name>|]{<label>}           switch scene, then fade ambience out
 //   @Show[<image URL>]{<label>}  or  @Show[<image URL>|<player title>]{<label>}   show an image
 //
-// See specs/001-run-sheet-buttons/contracts/ in the greymon-platform repository.
+// See specs/010-discord-audio-bots/contracts/journal-tags.md in the greymon-platform repository.
 
-/** Matches an expanded @GoTo tag. Groups: scene, soundboard, sounds, label. */
-export const GOTO_PATTERN = /@GoTo\[([^\]|]+)\|([^\]|]+)\|([^\]]*)\]\{([^}]+)\}/g;
+/** Matches a @GoTo tag. Groups: scene, mix (undefined = scene only, "" = silence), label. */
+export const GOTO_PATTERN = /@GoTo\[([^\]|]+)(?:\|([^\]|]*))?\]\{([^}]+)\}/g;
 
 /** Matches a @Show tag. Groups: image URL, optional player title, label. */
 export const SHOW_PATTERN = /@Show\[([^\]|]+)(?:\|([^\]]*))?\]\{([^}]+)\}/g;
 
 const clean = (s) => (s ?? "").trim();
 
-/** Turn a GOTO_PATTERN match into { scene, soundboard, sounds[], label }. */
+/** Turn a GOTO_PATTERN match into { scene, mix (null = scene only, "" = silence), label }. */
 export function parseGoTo(match) {
-  const [, scene, soundboard, sounds, label] = match;
-  return {
-    scene: clean(scene),
-    soundboard: clean(soundboard),
-    sounds: (sounds ?? "").split(";").map(clean).filter(Boolean),
-    label: clean(label),
-  };
+  const [, scene, mix, label] = match;
+  return { scene: clean(scene), mix: mix === undefined ? null : clean(mix), label: clean(label) };
 }
 
 /** Turn a SHOW_PATTERN match into { src, title (or null), label }. */
@@ -53,9 +50,9 @@ export function buildRequest(botUrl, token, path, body) {
   };
 }
 
-/** The fetch() arguments for Greymon Voice's POST /kenku/ambience. */
-export function buildAmbienceRequest(botUrl, token, { soundboard, sounds }) {
-  return buildRequest(botUrl, token, "/kenku/ambience", { soundboard, sounds });
+/** The fetch() arguments for Greymon Voice's POST /audio/ambience ("" = fade ambience out). */
+export function buildAmbienceRequest(botUrl, token, mix) {
+  return buildRequest(botUrl, token, "/audio/ambience", { mix: mix ?? "" });
 }
 
 // ---- Slice 2: clips, stop speech, Kenku sounds and music ---------------------------------------
@@ -121,17 +118,9 @@ const ERROR_PREFIX = {
 
 function successText(kind, label, body) {
   switch (kind) {
-    case "ambience": {
-      const started = body?.started ?? [];
-      const stopped = body?.stopped ?? [];
-      const kept = body?.kept ?? [];
-      const parts = [];
-      if (!started.length && !kept.length) parts.push("ambience silent");
-      if (started.length) parts.push(`started ${started.join(", ")}`);
-      if (stopped.length) parts.push(`stopped ${stopped.join(", ")}`);
-      if (kept.length) parts.push(`kept ${kept.join(", ")}`);
-      return `${label}: ${parts.join("; ")}`;
-    }
+    case "ambience":
+      if (!body?.mix) return "Ambience off";
+      return body.unchanged ? `Ambience unchanged: ${body.mix}` : `Ambience: ${body.mix}`;
     case "clip":
       return `${label}: playing`;
     case "stop":
@@ -145,17 +134,34 @@ function successText(kind, label, body) {
   }
 }
 
+/** A sentence ends with one full stop. */
+const sentence = (text) => (/[.!?]$/.test(text) ? text : `${text}.`);
+
+/** The first audio bot that did not answer "ok" in a Greymon Voice /audio reply, or null. */
+function botProblem(body) {
+  const bots = body?.bots ?? {};
+  const bad = Object.values(bots).find((state) => state && state !== "ok");
+  return bad ?? null;
+}
+
 /**
  * The GM message for any bot call.
  * @param {"ambience"|"clip"|"stop"|"sound"|"music"} kind
  * @param {string} label  the control's label
  * @param {{status:number, body:object|null}|{networkError:true}} result
- * @returns {{level:"info"|"error", text:string, clearToken:boolean}}
+ * @returns {{level:"info"|"warn"|"error", text:string, clearToken:boolean}}
  */
 export function actionMessage(kind, label, result) {
   if (result.networkError) return { level: "error", text: "Voice bot not running", clearToken: false };
   const { status, body } = result;
-  if (status === 200) return { level: "info", text: successText(kind, label, body), clearToken: false };
+  if (status === 200) {
+    const problem = botProblem(body);
+    if (problem && kind === "ambience") {
+      return { level: "warn", text: `Scene switched. ${sentence(problem)}`, clearToken: false };
+    }
+    if (problem) return { level: "warn", text: sentence(problem), clearToken: false };
+    return { level: "info", text: successText(kind, label, body), clearToken: false };
+  }
   if (status === 401) {
     return {
       level: "error",
@@ -168,7 +174,7 @@ export function actionMessage(kind, label, result) {
   return { level: "error", text: `${ERROR_PREFIX[kind] ?? "Not done"}: ${reason}`, clearToken: false };
 }
 
-/** The GM message for an ambience call (Slice 1). */
+/** The GM message for an ambience call (after the scene switch). */
 export function ambienceMessage(label, result) {
   return actionMessage("ambience", label, result);
 }
