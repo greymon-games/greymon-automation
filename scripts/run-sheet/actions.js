@@ -5,6 +5,7 @@
 import { actionMessage, requestFor, shareImagePayload } from "./logic.js";
 import { enqueueAudio, enqueueScene, enqueueSpeech, post, sendLog, setAmbience } from "./bot.js";
 import { clickLog, makeMissedLog, newTraceparent, sceneLog } from "./telemetry.js";
+import { notify } from "./feedback.js";
 import { clearToken, getToken, storedToken } from "./token.js";
 
 export const MODULE_ID = "greymon-automation";
@@ -14,11 +15,11 @@ const label = (el) => el.textContent.trim().replace(/^[▶■]\s*/, "");
 /** Control class → what a click does. */
 const ACTIONS = {
   "greymon-goto": (el) => goTo(el.dataset, label(el), el),
-  "greymon-show": (el) => showImage(el.dataset),
-  "greymon-clip": (el) => enqueueSpeech(() => callBot("clip", label(el), { path: el.dataset.path })),
-  "greymon-stop-speech": (el) => enqueueSpeech(() => callBot("stop", label(el) || "Stop", {})),
-  "greymon-play": (el) => enqueueAudio(() => callBot("play", label(el), { path: el.dataset.path })),
-  "greymon-audio-stop": (el) => enqueueAudio(() => callBot("audio-stop", label(el), { role: el.dataset.role })),
+  "greymon-show": (el) => showImage(el.dataset, el),
+  "greymon-clip": (el) => enqueueSpeech(() => callBot("clip", label(el), { path: el.dataset.path }, el)),
+  "greymon-stop-speech": (el) => enqueueSpeech(() => callBot("stop", label(el) || "Stop", {}, el)),
+  "greymon-play": (el) => enqueueAudio(() => callBot("play", label(el), { path: el.dataset.path }, el)),
+  "greymon-audio-stop": (el) => enqueueAudio(() => callBot("audio-stop", label(el), { role: el.dataset.role }, el)),
 };
 
 const CONTROLS = Object.keys(ACTIONS).map((c) => `.${c}`).join(", ");
@@ -47,8 +48,8 @@ export function playSound(path, label) {
   return enqueueAudio(() => callBot("play", label, { path }));
 }
 
-async function botToken() {
-  return getToken();
+async function botToken(el) {
+  return getToken(el);
 }
 
 const botUrl = () => game.settings.get(MODULE_ID, "botUrl");
@@ -56,10 +57,10 @@ const botUrl = () => game.settings.get(MODULE_ID, "botUrl");
 /** Clicks made while Greymon Voice was down, sent once it answers again (Slice 8). */
 const missed = makeMissedLog();
 
-function report(kind, text, result, token, traceparent) {
+function report(kind, text, result, token, traceparent, el) {
   const message = actionMessage(kind, text, result);
   if (message.clearToken) clearToken();
-  ui.notifications[message.level](message.text);
+  notify(message.level, message.text, el);
   logClick(clickLog(kind, text, result, result.durationMs ?? 0, message), result, token, traceparent);
 }
 
@@ -71,14 +72,15 @@ function logClick(record, result, token, traceparent) {
   sendLog(botUrl(), token, record, traceparent);
 }
 
-/** Clip, stop speech, play or stop a bot: one bot call and one message. */
-async function callBot(kind, text, data) {
-  const token = await botToken();
-  if (!token) return ui.notifications.warn("Not done: no voice bot token.");
+/** Clip, stop speech, play or stop a bot: one bot call and one message, shown in the window of the
+ * clicked control (el; none for a sound a GM tool plays). */
+async function callBot(kind, text, data, el) {
+  const token = await botToken(el);
+  if (!token) return notify("warn", "Not done: no voice bot token.", el);
   const { path, body } = requestFor(kind, data);
   const traceparent = newTraceparent();
   const result = await post(botUrl(), token, path, body, traceparent);
-  report(kind, text, result, token, traceparent);
+  report(kind, text, result, token, traceparent, el);
 }
 
 /** Queue the scene switch on its own queue (never waiting for audio; the last scene clicked wins),
@@ -86,17 +88,17 @@ async function callBot(kind, text, data) {
  * No data-mix means the tag names no mix: the scene switches and the ambience is left alone. */
 async function goTo({ scene: sceneName, mix }, text, el) {
   const scene = game.scenes.getName(sceneName);
-  if (!scene) return ui.notifications.error(`Scene not found: ${sceneName}`);
+  if (!scene) return notify("error", `Scene not found: ${sceneName}`, el);
   const traceparent = newTraceparent();         // the scene switch and its ambience: one trace
   const switched = enqueueScene(() => activate(scene, text, traceparent));
   switched.then(() => preloadNext(el), () => {});
   if (mix === undefined) return switched;
 
   const audio = enqueueAudio(async () => {
-    const token = await botToken();
-    if (!token) return ui.notifications.warn("Scene switched; ambience not changed (no token).");
+    const token = await botToken(el);
+    if (!token) return notify("warn", "Scene switched; ambience not changed (no token).", el);
     const result = await setAmbience(botUrl(), token, mix, traceparent);
-    report("ambience", text, result, token, traceparent);
+    report("ambience", text, result, token, traceparent, el);
   });
   return Promise.all([switched, audio]);
 }
@@ -133,11 +135,11 @@ async function activate(scene, text, traceparent) {
 
 // Core's "shareImage" socket event (the one "Show Players" sends; confirmed on V14, task T006).
 // Sent directly so the GM sees one message, not core's toast as well (task T050).
-async function showImage({ src, title }) {
+async function showImage({ src, title }, el) {
   try {
     game.socket.emit("shareImage", shareImagePayload(src, title || null));
-    ui.notifications.info("Shown to players");
+    notify("info", "Shown to players", el);
   } catch (err) {
-    ui.notifications.error(`Could not show the image: ${err.message}`);
+    notify("error", `Could not show the image: ${err.message}`, el);
   }
 }

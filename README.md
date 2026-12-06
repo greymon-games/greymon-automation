@@ -34,7 +34,7 @@ Speech clicks and audio clicks (ambience, play, stop) are queued separately, so 
 
 Each click is one trace (Greymon Automation 1.5.0): the module sends a W3C `traceparent` header with the click's call, so Greymon Voice and the bot that plays the sound continue the same trace in its telemetry. After the call the module reports what the GM was told and how long it took to Greymon Voice's `POST /log`, in that trace; scene switches are reported too. A click made while Greymon Voice was down is kept (the last 20) and reported once it answers again. Reporting never delays a click and never shows a message. Nothing is reported when no token is stored.
 
-The controls also work in a detached journal window ("Detach Window"), but their messages and the token prompt appear in the main Foundry window.
+The controls also work in a detached journal window ("Detach Window"). From 1.7.0 a click there shows its message in that window too (a small toast at the top; click it to dismiss), and the token prompt opens there; the main Foundry window still shows every message as before.
 
 **Settings:**
 
