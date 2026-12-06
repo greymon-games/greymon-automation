@@ -1,4 +1,4 @@
-// Player Battle Countdown: the card text and the Kenku sound setting.
+// Player Battle Countdown: the card text and the end sound setting.
 import { describe, expect, it } from "vitest";
 import { countdownCard, parseSoundSetting } from "../../scripts/gm-tools/player-battle-countdown/logic.js";
 
@@ -10,17 +10,18 @@ describe("countdownCard", () => {
 });
 
 describe("parseSoundSetting", () => {
-  it("reads Soundboard|Sound, trimmed", () => {
-    expect(parseSoundSetting(" Combat | Sword Clash ")).toEqual({ soundboard: "Combat", sound: "Sword Clash" });
+  it("reads a vault path under Assets/audio, trimmed", () => {
+    expect(parseSoundSetting(" Assets/audio/Shared/SFX/Gong.mp3 ")).toEqual({ path: "Assets/audio/Shared/SFX/Gong.mp3" });
   });
   it("is null when empty (no sound)", () => {
     expect(parseSoundSetting("")).toBeNull();
     expect(parseSoundSetting("   ")).toBeNull();
     expect(parseSoundSetting(undefined)).toBeNull();
   });
-  it("names the setting when it is malformed", () => {
-    for (const bad of ["Sword Clash", "|Sword", "Combat|", "a|b|c"]) {
-      expect(() => parseSoundSetting(bad)).toThrow("Countdown end sound must be written Soundboard|Sound");
+  it("refuses the old Soundboard|Sound form and anything outside Assets/audio, naming the setting", () => {
+    for (const bad of ["Combat|Sword Clash", "Sword Clash", "Assets/audio", "Assets/images/x.png",
+      "/Users/gm/x.mp3", "Assets/audio/../x.mp3", "Assets/audio//x.mp3", "Assets/audio/SFX|Gong"]) {
+      expect(() => parseSoundSetting(bad)).toThrow("Countdown end sound must be a vault path under Assets/audio");
     }
   });
 });

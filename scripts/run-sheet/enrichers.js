@@ -5,8 +5,8 @@
 // detached window), and gives the control its own click listener.
 
 import {
-  CLIP_PATTERN, GOTO_PATTERN, MUSIC_PATTERN, SHOW_PATTERN, SOUND_PATTERN,
-  parseClip, parseGoTo, parseMusic, parseShow, parseSound,
+  CLIP_PATTERN, GOTO_PATTERN, PLAY_PATTERN, SHOW_PATTERN, STOP_PATTERN,
+  parseClip, parseGoTo, parsePlay, parseShow, parseStop,
 } from "./logic.js";
 import { attachControlListeners } from "./actions.js";
 
@@ -38,9 +38,8 @@ export function registerEnrichers() {
       pattern: GOTO_PATTERN,
       enricher: async (match) => {
         if (!game.user?.isGM) return nothing();
-        const { scene, soundboard, sounds, label } = parseGoTo(match);
-        return control("greymon-goto", "fa-map", label,
-          { scene, soundboard, sounds: JSON.stringify(sounds) });
+        const { scene, mix, label } = parseGoTo(match);
+        return control("greymon-goto", "fa-map", label, mix === null ? { scene } : { scene, mix });
       },
       onRender: attachControlListeners,
     },
@@ -71,23 +70,24 @@ export function registerEnrichers() {
       onRender: attachControlListeners,
     },
     {
-      id: "greymon-sound",
-      pattern: SOUND_PATTERN,
+      // ▶ label : play a vault sound on the bot its folder names.
+      id: "greymon-play",
+      pattern: PLAY_PATTERN,
       enricher: async (match) => {
         if (!game.user?.isGM) return nothing();
-        const { soundboard, sound, action, label } = parseSound(match);
-        return control("greymon-sound", action === "stop" ? "fa-volume-xmark" : "fa-volume-high", label,
-          { soundboard, sound, action });
+        const { path, label } = parsePlay(match);
+        return control("greymon-play", "fa-play", label, { path });
       },
       onRender: attachControlListeners,
     },
     {
-      id: "greymon-music",
-      pattern: MUSIC_PATTERN,
+      // ■ label : fade one bot out (or all of them).
+      id: "greymon-audio-stop",
+      pattern: STOP_PATTERN,
       enricher: async (match) => {
         if (!game.user?.isGM) return nothing();
-        const { playlist, label } = parseMusic(match);
-        return control("greymon-music", playlist ? "fa-music" : "fa-stop", label, { playlist: playlist ?? "" });
+        const { role, label } = parseStop(match);
+        return control("greymon-audio-stop", "fa-stop", label, { role });
       },
       onRender: attachControlListeners,
     },

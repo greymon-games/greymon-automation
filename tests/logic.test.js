@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  PLAY_PATTERN,
+  parsePlay,
+  STOP_PATTERN,
+  STOP_ROLES,
+  parseStop,
+  requestFor,
+  actionMessage,
   GOTO_PATTERN,
   SHOW_PATTERN,
   parseGoTo,
@@ -14,68 +21,76 @@ const first = (pattern, text) => {
   return pattern.exec(text);
 };
 
-describe("parseGoTo", () => {
-  it("reads scene, soundboard, sounds and label", () => {
-    const m = first(GOTO_PATTERN,
-      "Then @GoTo[Village - Barn at Night|Ambient|Barn - Restless Horses (Loop);Night Crickets]{Go to the barn} and wait.");
-    expect(parseGoTo(m)).toEqual({
-      scene: "Village - Barn at Night",
-      soundboard: "Ambient",
-      sounds: ["Barn - Restless Horses (Loop)", "Night Crickets"],
-      label: "Go to the barn",
-    });
+describe("parseGoTo (Slice 10: one mix)", () => {
+  it("reads scene, mix and label", () => {
+    const m = first(GOTO_PATTERN, "Then @GoTo[Village - Barn at Night|Old Stables - Night]{Go to the barn} and wait.");
+    expect(parseGoTo(m)).toEqual({ scene: "Village - Barn at Night", mix: "Old Stables - Night", label: "Go to the barn" });
   });
 
-  it("treats an empty sound list as silence", () => {
-    const m = first(GOTO_PATTERN, "@GoTo[Forest Road|Ambient|]{Ride}");
-    expect(parseGoTo(m).sounds).toEqual([]);
+  it("a one-part tag switches the scene only (mix null)", () => {
+    expect(parseGoTo(first(GOTO_PATTERN, "@GoTo[Battle Map]{Start the fight}")))
+      .toEqual({ scene: "Battle Map", mix: null, label: "Start the fight" });
   });
 
-  it("trims spaces and drops empty sound entries", () => {
-    const m = first(GOTO_PATTERN, "@GoTo[ Tower | Ambient | Crow ; ;Wind ]{ Arrive }");
-    expect(parseGoTo(m)).toEqual({ scene: "Tower", soundboard: "Ambient", sounds: ["Crow", "Wind"], label: "Arrive" });
+  it("an empty mix fades ambience out", () => {
+    expect(parseGoTo(first(GOTO_PATTERN, "@GoTo[Forest Road|]{Ride}")).mix).toBe("");
+  });
+
+  it("trims spaces", () => {
+    expect(parseGoTo(first(GOTO_PATTERN, "@GoTo[ Tower | Oak Lodge - Day ]{ Arrive }")))
+      .toEqual({ scene: "Tower", mix: "Oak Lodge - Day", label: "Arrive" });
   });
 
   it("finds several buttons in one page", () => {
     GOTO_PATTERN.lastIndex = 0;
-    const text = "@GoTo[A|Ambient|x]{One} text @GoTo[B|Ambient|]{Two}";
-    const labels = [...text.matchAll(GOTO_PATTERN)].map((m) => parseGoTo(m).label);
-    expect(labels).toEqual(["One", "Two"]);
+    const text = "@GoTo[A|Mix One]{One} text @GoTo[B|]{Two} and @GoTo[C]{Three}";
+    expect([...text.matchAll(GOTO_PATTERN)].map((m) => parseGoTo(m).label)).toEqual(["One", "Two", "Three"]);
   });
 
-  it("does not match the unexpanded vault form", () => {
-    expect(first(GOTO_PATTERN, "@GoTo[The fight]{Start the fight}")).toBeNull();
+  it("does not match the retired three-part form", () => {
+    expect(first(GOTO_PATTERN, "@GoTo[Yard|Ambient|Crickets;Wind]{Go}")).toBeNull();
   });
 });
 
 describe("buildAmbienceRequest", () => {
-  it("builds the POST for the bot", () => {
-    const { url, init } = buildAmbienceRequest("http://127.0.0.1:8765/", "secret",
-      { soundboard: "Ambient", sounds: ["A", "B"] });
-    expect(url).toBe("http://127.0.0.1:8765/kenku/ambience");
+  it("builds the POST to /audio/ambience", () => {
+    const { url, init } = buildAmbienceRequest("http://127.0.0.1:8765/", "secret", "Oak Lodge - Day");
+    expect(url).toBe("http://127.0.0.1:8765/audio/ambience");
     expect(init.method).toBe("POST");
     expect(init.headers).toEqual({ Authorization: "Bearer secret", "Content-Type": "application/json" });
-    expect(JSON.parse(init.body)).toEqual({ soundboard: "Ambient", sounds: ["A", "B"] });
+    expect(JSON.parse(init.body)).toEqual({ mix: "Oak Lodge - Day" });
+  });
+
+  it("sends an empty mix for silence", () => {
+    expect(JSON.parse(buildAmbienceRequest("http://x", "t", "").init.body)).toEqual({ mix: "" });
   });
 });
 
-describe("ambienceMessage", () => {
-  it("lists started, stopped and kept", () => {
-    const r = ambienceMessage("Start the fight",
-      { status: 200, body: { started: ["A", "B"], stopped: ["C"], kept: ["D"] } });
-    expect(r).toEqual({ level: "info", text: "Start the fight: started A, B; stopped C; kept D", clearToken: false });
+describe("ambienceMessage (Slice 10)", () => {
+  const ok = (body) => ({ status: 200, body });
+
+  it("names the mix", () => {
+    expect(ambienceMessage("Go", ok({ mix: "Oak Lodge - Day", playing: "Oak Lodge - Day", unchanged: false,
+      bots: { ambience: "ok" } }))).toEqual({ level: "info", text: "Ambience: Oak Lodge - Day", clearToken: false });
   });
 
-  it("leaves out empty parts", () => {
-    const r = ambienceMessage("Go", { status: 200, body: { started: ["A"], stopped: [], kept: [] } });
-    expect(r.text).toBe("Go: started A");
+  it("says unchanged when the mix was already on", () => {
+    expect(ambienceMessage("Go", ok({ mix: "Oak Lodge - Day", unchanged: true, bots: { ambience: "ok" } })).text)
+      .toBe("Ambience unchanged: Oak Lodge - Day");
   });
 
-  it("says silent when nothing is left playing", () => {
-    expect(ambienceMessage("Ride", { status: 200, body: { started: [], stopped: ["C"], kept: [] } }).text)
-      .toBe("Ride: ambience silent; stopped C");
-    expect(ambienceMessage("Ride", { status: 200, body: { started: [], stopped: [], kept: [] } }).text)
-      .toBe("Ride: ambience silent");
+  it("says off for silence", () => {
+    expect(ambienceMessage("Ride", ok({ mix: "", stopped: "Oak Lodge - Day", bots: { ambience: "ok" } })).text)
+      .toBe("Ambience off");
+  });
+
+  it("warns, after the scene switched, when the Ambience bot is down", () => {
+    expect(ambienceMessage("Go", ok({ mix: "Oak Lodge - Day", playing: null, unchanged: false,
+      bots: { ambience: "Greymon Ambience is not running" } }))).toEqual({
+      level: "warn", text: "Scene switched. Greymon Ambience is not running.", clearToken: false,
+    });
+    expect(ambienceMessage("Go", ok({ mix: "X", bots: { ambience: "Greymon Ambience is not in a voice channel. Use /join." } })).text)
+      .toBe("Scene switched. Greymon Ambience is not in a voice channel. Use /join.");
   });
 
   it("clears the token on 401", () => {
@@ -86,9 +101,10 @@ describe("ambienceMessage", () => {
     });
   });
 
-  it("shows the bot's text on 400", () => {
-    expect(ambienceMessage("Go", { status: 400, body: { error: "Kenku FM is not running" } })).toEqual({
-      level: "error", text: "Ambience not changed: Kenku FM is not running", clearToken: false,
+  it("shows the bot's text on 400 (a mix not built)", () => {
+    const error = 'Mix "Rain - Night" has not been built. Ask Claude to build it.';
+    expect(ambienceMessage("Go", { status: 400, body: { error } })).toEqual({
+      level: "error", text: `Ambience not changed: ${error}`, clearToken: false,
     });
   });
 
@@ -96,7 +112,7 @@ describe("ambienceMessage", () => {
     expect(ambienceMessage("Go", { status: 500, body: { error: "boom" } }).text).toBe("Voice bot error: boom");
   });
 
-  it("says the bot is not running on a network error or timeout", () => {
+  it("says Greymon Voice is not running on a network error or timeout", () => {
     expect(ambienceMessage("Go", { networkError: true })).toEqual({
       level: "error", text: "Voice bot not running", clearToken: false,
     });
@@ -143,5 +159,112 @@ describe("parseShow", () => {
 
   it("treats a blank player title as none", () => {
     expect(parseShow(first(SHOW_PATTERN, `@Show[${url}| ]{Show}`)).title).toBeNull();
+  });
+});
+
+describe("@Stop (Slice 10)", () => {
+  const all = (text) => [...text.matchAll(STOP_PATTERN)].map(parseStop);
+  const ok = (body) => ({ status: 200, body });
+
+  it("parses a role and a label", () => {
+    expect(all("@Stop[music]{Music off} and @Stop[ All ]{All quiet}")).toEqual([
+      { role: "music", label: "Music off" },
+      { role: "all", label: "All quiet" },
+    ]);
+  });
+
+  it("lists the five roles", () => {
+    expect(STOP_ROLES).toEqual(["ambience", "music", "effects", "dialogue", "all"]);
+  });
+
+  it("does not match the retired three-part form or the retired @Sound tag", () => {
+    expect(all("@Stop[music|x]{No} @Sound[Ambient|Wind]{Wind}")).toEqual([]);
+  });
+
+  it("posts the role to /audio/stop", () => {
+    expect(requestFor("audio-stop", { role: "effects" })).toEqual({ path: "/audio/stop", body: { role: "effects" } });
+  });
+
+  it("says which bot stopped", () => {
+    expect(actionMessage("audio-stop", "Music off", ok({ role: "music", stopped: { music: "Chase" },
+      bots: { music: "ok" } }))).toEqual({ level: "info", text: "■ Music stopped", clearToken: false });
+    expect(actionMessage("audio-stop", "Quiet", ok({ role: "all", stopped: {},
+      bots: { dialogue: "ok", ambience: "ok", music: "ok", effects: "ok" } })).text).toBe("■ All quiet");
+  });
+
+  it("warns when a bot is down", () => {
+    expect(actionMessage("audio-stop", "Quiet", ok({ role: "all", stopped: {},
+      bots: { dialogue: "ok", ambience: "ok", music: "Greymon Music is not running", effects: "ok" } }))).toEqual({
+      level: "warn", text: "Greymon Music is not running.", clearToken: false,
+    });
+  });
+
+  it("names the refusal", () => {
+    const error = '"jukebox" is not a bot to stop. Use ambience, music, effects, dialogue or all.';
+    expect(actionMessage("audio-stop", "Stop", { status: 400, body: { error } }).text).toBe(`Not stopped: ${error}`);
+  });
+});
+
+describe("play (Slice 10: /audio/play)", () => {
+  const ok = (body) => ({ status: 200, body });
+  it("posts the path to /audio/play", () => {
+    expect(requestFor("play", { path: "Assets/audio/Shared/SFX/Gong.mp3" }))
+      .toEqual({ path: "/audio/play", body: { path: "Assets/audio/Shared/SFX/Gong.mp3" } });
+  });
+  it("names what plays and on which bot", () => {
+    expect(actionMessage("play", "Gong", ok({ type: "effects", playing: "Gong", loop: false, bots: { effects: "ok" } })))
+      .toEqual({ level: "info", text: "▶ Gong (Effects)", clearToken: false });
+    expect(actionMessage("play", "Theme", ok({ type: "music", playing: "Theme", tracks: 1,
+      bots: { music: "ok", ambience: "ok" } })).text).toBe("▶ Theme (Music)");
+  });
+  it("warns when the bot is down", () => {
+    expect(actionMessage("play", "Gong", ok({ type: "effects", playing: null,
+      bots: { effects: "Greymon Effects is not running" } }))).toEqual({
+      level: "warn", text: "Greymon Effects is not running.", clearToken: false,
+    });
+  });
+  it("names a refused path", () => {
+    expect(actionMessage("play", "Gong", { status: 400, body: { error: "Sound not found: x" } }).text)
+      .toBe("Not played: Sound not found: x");
+  });
+});
+
+describe("@Play (Slice 10)", () => {
+  const all = (text) => [...text.matchAll(PLAY_PATTERN)].map(parsePlay);
+  const ok = (body) => ({ status: 200, body });
+
+  it("parses a vault path and a label", () => {
+    expect(all("@Play[Assets/audio/Chapter 9/SFX/Road/Alarm Bell.mp3]{Alarm} · @Play[ Assets/audio/Chapter 9/Music/Chase ]{Chase}"))
+      .toEqual([
+        { path: "Assets/audio/Chapter 9/SFX/Road/Alarm Bell.mp3", label: "Alarm" },
+        { path: "Assets/audio/Chapter 9/Music/Chase", label: "Chase" },
+      ]);
+  });
+
+  it("keeps brackets in a file name out, and needs a path", () => {
+    expect(all("@Play[]{Nothing} @Play[a|b]{Pipe}")).toEqual([]);
+  });
+
+  it("posts the path to /audio/play", () => {
+    expect(requestFor("play", { path: "Assets/audio/Chapter 9/Music/Chase" }))
+      .toEqual({ path: "/audio/play", body: { path: "Assets/audio/Chapter 9/Music/Chase" } });
+  });
+
+  it("names the title and the bot", () => {
+    expect(actionMessage("play", "Alarm", ok({ type: "effects", playing: "Alarm Bell", loop: false,
+      bots: { effects: "ok" } })).text).toBe("▶ Alarm Bell (Effects)");
+    expect(actionMessage("play", "Chase", ok({ type: "music", playing: "Chase 1", tracks: 3,
+      bots: { music: "ok", ambience: "ok" } })).text).toBe("▶ Chase 1 (Music)");
+    expect(actionMessage("play", "Offer", ok({ type: "dialogue", playing: "The Offer",
+      bots: { dialogue: "ok" } })).text).toBe("▶ The Offer (Dialogue)");
+  });
+
+  it("warns when the bot is down, and names the refusal", () => {
+    expect(actionMessage("play", "Chase", ok({ type: "music", playing: null, tracks: 3,
+      bots: { music: "Greymon Music is not running" } }))).toEqual({
+      level: "warn", text: "Greymon Music is not running.", clearToken: false,
+    });
+    const error = "Can't tell which bot plays Assets/audio/Chapter 9/Other/x.mp3: it is not in a Dialogue, Narration, Music, Ambience or SFX folder.";
+    expect(actionMessage("play", "X", { status: 400, body: { error } }).text).toBe(`Not played: ${error}`);
   });
 });

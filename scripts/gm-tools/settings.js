@@ -24,7 +24,7 @@ const SETTINGS = {
   },
   countdownSound: {
     name: "Countdown end sound",
-    hint: "Kenku soundboard sound Player Battle Countdown plays at 0, written Soundboard|Sound. Empty: no sound.",
+    hint: "Sound Player Battle Countdown plays at 0 on the Greymon Effects bot: a vault path under Assets/audio, for example Assets/audio/Shared/SFX/<file>.mp3. Empty: no sound.",
     default: "",
   },
 };

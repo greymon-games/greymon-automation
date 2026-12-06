@@ -3,7 +3,7 @@
 // fallback listener.
 
 import { actionMessage, requestFor, shareImagePayload } from "./logic.js";
-import { enqueueKenku, enqueueSpeech, post, setAmbience } from "./bot.js";
+import { enqueueAudio, enqueueScene, enqueueSpeech, post, setAmbience } from "./bot.js";
 import { clearToken, getToken } from "./token.js";
 
 export const MODULE_ID = "greymon-automation";
@@ -12,14 +12,12 @@ const label = (el) => el.textContent.trim().replace(/^[▶■]\s*/, "");
 
 /** Control class → what a click does. */
 const ACTIONS = {
-  "greymon-goto": (el) => enqueueKenku(() => goTo(el.dataset, label(el))),
+  "greymon-goto": (el) => goTo(el.dataset, label(el)),
   "greymon-show": (el) => showImage(el.dataset),
   "greymon-clip": (el) => enqueueSpeech(() => callBot("clip", label(el), { path: el.dataset.path })),
   "greymon-stop-speech": (el) => enqueueSpeech(() => callBot("stop", label(el) || "Stop", {})),
-  "greymon-sound": (el) => enqueueKenku(() => callBot("sound", label(el), {
-    soundboard: el.dataset.soundboard, sound: el.dataset.sound, action: el.dataset.action,
-  })),
-  "greymon-music": (el) => enqueueKenku(() => callBot("music", label(el), { playlist: el.dataset.playlist || null })),
+  "greymon-play": (el) => enqueueAudio(() => callBot("play", label(el), { path: el.dataset.path })),
+  "greymon-audio-stop": (el) => enqueueAudio(() => callBot("audio-stop", label(el), { role: el.dataset.role })),
 };
 
 const CONTROLS = Object.keys(ACTIONS).map((c) => `.${c}`).join(", ");
@@ -42,10 +40,10 @@ export function attachControlListeners(root) {
   for (const el of controls) el.addEventListener("click", handleControlClick);
 }
 
-/** Play one Kenku soundboard sound through Greymon Voice, on the Kenku queue, with the same
- * request and messages as an @Sound button. Used by Player Battle Countdown (FR-016). */
-export function playKenkuSound({ soundboard, sound }, label) {
-  return enqueueKenku(() => callBot("sound", label, { soundboard, sound, action: "play" }));
+/** Play one vault sound through Greymon Voice's /audio/play, on the audio queue; the folder picks
+ * the bot. Used by Player Battle Countdown (FR-016). */
+export function playSound(path, label) {
+  return enqueueAudio(() => callBot("play", label, { path }));
 }
 
 async function botToken() {
@@ -58,7 +56,7 @@ function report(kind, text, result) {
   ui.notifications[level](message);
 }
 
-/** Clip, stop speech, sound or music: one bot call and one message. */
+/** Clip, stop speech, play or stop a bot: one bot call and one message. */
 async function callBot(kind, text, data) {
   const token = await botToken();
   if (!token) return ui.notifications.warn("Not done: no voice bot token.");
@@ -67,17 +65,22 @@ async function callBot(kind, text, data) {
   report(kind, text, result);
 }
 
-async function goTo({ scene: sceneName, soundboard, sounds }, text) {
+/** Queue the scene switch on its own queue (never waiting for audio; the last scene clicked wins),
+ * then queue the ambience change.
+ * No data-mix means the tag names no mix: the scene switches and the ambience is left alone. */
+async function goTo({ scene: sceneName, mix }, text) {
   const scene = game.scenes.getName(sceneName);
   if (!scene) return ui.notifications.error(`Scene not found: ${sceneName}`);
-  await scene.activate();
+  const switched = enqueueScene(() => scene.activate());
+  if (mix === undefined) return switched;
 
-  const token = await botToken();
-  if (!token) return ui.notifications.warn("Scene switched; ambience not changed (no token).");
-
-  const result = await setAmbience(game.settings.get(MODULE_ID, "botUrl"), token,
-    { soundboard, sounds: JSON.parse(sounds || "[]") });
-  report("ambience", text, result);
+  const audio = enqueueAudio(async () => {
+    const token = await botToken();
+    if (!token) return ui.notifications.warn("Scene switched; ambience not changed (no token).");
+    const result = await setAmbience(game.settings.get(MODULE_ID, "botUrl"), token, mix);
+    report("ambience", text, result);
+  });
+  return Promise.all([switched, audio]);
 }
 
 // Core's "shareImage" socket event (the one "Show Players" sends; confirmed on V14, task T006).
