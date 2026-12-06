@@ -1,6 +1,8 @@
 // Preload Scenes: picking scenes from Claude's list, the dialog's folder groups and the messages.
 import { describe, expect, it } from "vitest";
-import { dialogHtml, groupByFolder, pickScenes, preloadSummary, startMessage } from "../../scripts/gm-tools/preload-scenes/logic.js";
+import {
+  dialogHtml, goToScenes, groupByFolder, nextPageUuids, nextPlanMessage, pagesForScene, pickScenes, planNext, preloadSummary, startMessage,
+} from "../../scripts/gm-tools/preload-scenes/logic.js";
 
 const scenes = [
   { id: "s1", name: "Market Square", sort: 200, active: false, folderPath: "Town" },
@@ -67,5 +69,113 @@ describe("preloadSummary", () => {
   it("reports failures as a warning", () => {
     expect(preloadSummary([{ name: "A", ok: true }, { name: "B", ok: false, error: "x" }], "0.4"))
       .toEqual({ level: "warn", text: "Preload Scenes: 1 of 2 done in 0.4s on this client; failed: B." });
+  });
+});
+
+// ---- Next scenes ---------------------------------------------------------------------------
+// Page HTML in the shape the sync writes (greymon-sync tests/golden, rules 2, 4 and 9).
+
+const U = (j, p) => `JournalEntry.${j.padEnd(16, "0")}.JournalEntryPage.${p.padEnd(16, "0")}`;
+const ROAD = U("Jrn9Chapter", "PgRoad");
+const GATE = U("JrnPlaces", "PgGate");
+const CAMP = U("JrnPlaces", "PgCamp");
+const YARD = U("Jrn9Chapter", "PgYard");
+
+const yardHtml = `<p>@GoTo[Old Mill|Mill - Night]{Go to the mill} · @GoTo[Bridge|]{Fight}</p>
+<p>See also @UUID[${CAMP}]{the camp} in the prose.</p>
+<aside class="greymon-options"><p><strong>What now?</strong></p><ul><li>@UUID[${ROAD}]{Chase them} if they run</li><li>@UUID[${GATE}]{Gatehouse}</li></ul></aside>
+<p>Inline <code>@UUID[${CAMP}]{x} @GoTo[Camp|]{y}</code> stays code.</p>
+<h2>Next</h2><ul><li>@UUID[${ROAD}]{Ride on}</li><li>@UUID[${GATE}]{Gatehouse}</li><li>@UUID[${YARD}]{Stay}</li></ul>
+`;
+const pages = {
+  [ROAD]: { uuid: ROAD, name: "Act 2 - The Road", html: "<p>@GoTo[Market Square|Road - Day]{Go} and later @GoTo[Bridge|Bridge]{Cross}</p>" },
+  [GATE]: { uuid: GATE, name: "Gatehouse", html: "<p>Talk to the guard. No scene button.</p>" },
+  [YARD]: { uuid: YARD, name: "Act 1 - The Yard", html: yardHtml },
+};
+const pageOf = (uuid) => pages[uuid] ?? null;
+
+describe("nextPageUuids", () => {
+  it("takes option blocks and the Next section, in page order, each once", () => {
+    expect(nextPageUuids(yardHtml)).toEqual([ROAD, GATE, YARD]);
+  });
+  it("ignores page links in the prose and in code", () => {
+    expect(nextPageUuids(yardHtml)).not.toContain(CAMP);
+  });
+  it("is empty for a page with no options", () => {
+    expect(nextPageUuids("<p>@UUID[" + ROAD + "]{Road}</p>")).toEqual([]);
+    expect(nextPageUuids(undefined)).toEqual([]);
+  });
+});
+
+describe("goToScenes", () => {
+  it("reads every @GoTo form, each scene once, not from code", () => {
+    expect(goToScenes(yardHtml)).toEqual(["Old Mill", "Bridge"]);
+    expect(goToScenes("@GoTo[Camp]{Go} @GoTo[Camp|Camp - Day]{Again}")).toEqual(["Camp"]);
+  });
+});
+
+describe("pagesForScene", () => {
+  it("finds the pages with a button for the scene", () => {
+    expect(pagesForScene(Object.values(pages), "Bridge").map((p) => p.name)).toEqual(["Act 2 - The Road", "Act 1 - The Yard"]);
+    expect(pagesForScene(Object.values(pages), "Nowhere")).toEqual([]);
+  });
+});
+
+describe("planNext", () => {
+  const source = pages[YARD];
+  it("preloads the scenes of each option page, skips the page itself and the current scene", () => {
+    const plan = planNext([source], pageOf, scenes, "s2");
+    expect(plan.options).toEqual(["Act 2 - The Road", "Gatehouse"]);
+    expect(plan.picked.map((s) => s.name)).toEqual(["Market Square", "Bridge"]);
+    expect(plan.noScene).toEqual(["Gatehouse"]);
+    expect(plan.skippedActive).toBe(false);
+  });
+  it("does not preload the scene the players are on", () => {
+    const plan = planNext([source], pageOf, scenes, "s1");
+    expect(plan.picked.map((s) => s.name)).toEqual(["Bridge"]);
+    expect(plan.skippedActive).toBe(true);
+  });
+  it("reports missing pages and scenes not in the world", () => {
+    const lost = U("Gone", "Gone");
+    const odd = { uuid: "x", name: "Odd", html: `<h2>Next</h2><ul><li>@UUID[${lost}]{Lost}</li><li>@UUID[${CAMP}]{Camp}</li></ul>` };
+    const withCamp = { ...pages, [CAMP]: { uuid: CAMP, name: "Camp", html: "@GoTo[Far Away|]{Go}" } };
+    const plan = planNext([odd], (u) => withCamp[u] ?? null, scenes, null);
+    expect(plan.missingPages).toEqual([lost]);
+    expect(plan.missingScenes).toEqual(["Far Away"]);
+    expect(plan.picked).toEqual([]);
+  });
+  it("joins several source pages", () => {
+    const other = { uuid: "o", name: "Other", html: `<h2>Next</h2><ul><li>@UUID[${YARD}]{Yard}</li></ul>` };
+    const plan = planNext([source, other], pageOf, scenes, null);
+    expect(plan.options).toEqual(["Act 2 - The Road", "Gatehouse"]);
+  });
+});
+
+describe("nextPlanMessage", () => {
+  it("says what it found", () => {
+    const plan = planNext([pages[YARD]], pageOf, scenes, "s1");
+    expect(nextPlanMessage(["Act 1 - The Yard"], plan)).toEqual({
+      level: "info",
+      text: "Preload Scenes: 2 option(s) on Act 1 - The Yard; no scene button on Gatehouse; the current scene is already loaded.",
+    });
+  });
+  it("warns when there are no options", () => {
+    const plan = planNext([pages[ROAD]], pageOf, scenes, null);
+    expect(nextPlanMessage(["Act 2 - The Road"], plan)).toEqual({ level: "warn", text: "Preload Scenes: Act 2 - The Road has no options to preload." });
+  });
+  it("warns about missing pages and scenes", () => {
+    const plan = { options: ["A"], noScene: [], missingPages: ["u"], missingScenes: ["Far Away"], skippedActive: false, picked: [] };
+    expect(nextPlanMessage(["P"], plan)).toEqual({
+      level: "warn",
+      text: "Preload Scenes: 1 option(s) on P; 1 option link(s) to a missing page; scene(s) not in this world: Far Away; nothing new to preload.",
+    });
+  });
+});
+
+describe("dialogHtml ticks", () => {
+  it("ticks the scenes asked for", () => {
+    const html = dialogHtml(groupByFolder(scenes), new Set(["s3"]));
+    expect(html).toContain('value="s3" checked>');
+    expect(html).not.toContain('value="s1" checked');
   });
 });
