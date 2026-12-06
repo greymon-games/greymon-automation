@@ -2,7 +2,7 @@
   "id": "greymon-automation",
   "title": "Greymon Automation",
   "description": "GM-side helpers for Greymon games: rolls monster saving throws requested by player macros and applies the results (Prone, pushes, Searing Smite burns), using socketlib; and Run Sheet controls on synced journal pages (scene and Kenku ambience buttons, show-to-players image links, recorded-line clips, Kenku sound and music buttons); and general GM tools whose world macros call the module (Preload Scenes and others), with a check for hand-edited tool macros.",
-  "version": "1.3.5",
+  "version": "1.3.6",
   "authors": [
     {
       "name": "Mark"

@@ -3,7 +3,7 @@
 // fallback listener.
 
 import { actionMessage, requestFor, shareImagePayload } from "./logic.js";
-import { enqueueAudio, enqueueSpeech, post, setAmbience } from "./bot.js";
+import { enqueueAudio, enqueueScene, enqueueSpeech, post, setAmbience } from "./bot.js";
 import { clearToken, getToken } from "./token.js";
 
 export const MODULE_ID = "greymon-automation";
@@ -69,12 +69,13 @@ async function callBot(kind, text, data) {
   report(kind, text, result);
 }
 
-/** Switch the scene at once (never waiting for audio), then queue the ambience change.
+/** Queue the scene switch on its own queue (never waiting for audio; the last scene clicked wins),
+ * then queue the ambience change.
  * No data-mix means the tag names no mix: the scene switches and the ambience is left alone. */
 async function goTo({ scene: sceneName, mix }, text) {
   const scene = game.scenes.getName(sceneName);
   if (!scene) return ui.notifications.error(`Scene not found: ${sceneName}`);
-  const switched = scene.activate();
+  const switched = enqueueScene(() => scene.activate());
   if (mix === undefined) return switched;
 
   const audio = enqueueAudio(async () => {

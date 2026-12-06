@@ -32,7 +32,7 @@ Recorded lines, playing and stopping sounds, and the retired Kenku tags (also wr
 - `@Sound[<soundboard>|<sound>]{label}` plays one Kenku sound, layered over everything else; `@Sound[<soundboard>|<sound>|stop]{label}` stops it.
 - `@Music[<playlist>]{label}` starts a Kenku playlist, replacing any music playing; `@Music[]{label}` stops the music. Soundboard sounds keep playing either way.
 
-Speech clicks and audio clicks (ambience, play, stop, Kenku) are queued separately, so stopping speech never waits behind a scene switch.
+Speech clicks and audio clicks (ambience, play, stop, Kenku) are queued separately, so stopping speech never waits behind a scene switch. Scene switches from `@GoTo` have a queue of their own: they run one at a time, and a switch that a later click replaced before it started is skipped, so after quick clicks the last scene clicked is the one left active, with its mix.
 
 The controls also work in a detached journal window ("Detach Window"), but their messages and the token prompt appear in the main Foundry window.
 
