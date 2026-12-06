@@ -13,7 +13,7 @@ const label = (el) => el.textContent.trim().replace(/^[▶■]\s*/, "");
 
 /** Control class → what a click does. */
 const ACTIONS = {
-  "greymon-goto": (el) => goTo(el.dataset, label(el)),
+  "greymon-goto": (el) => goTo(el.dataset, label(el), el),
   "greymon-show": (el) => showImage(el.dataset),
   "greymon-clip": (el) => enqueueSpeech(() => callBot("clip", label(el), { path: el.dataset.path })),
   "greymon-stop-speech": (el) => enqueueSpeech(() => callBot("stop", label(el) || "Stop", {})),
@@ -84,11 +84,12 @@ async function callBot(kind, text, data) {
 /** Queue the scene switch on its own queue (never waiting for audio; the last scene clicked wins),
  * then queue the ambience change.
  * No data-mix means the tag names no mix: the scene switches and the ambience is left alone. */
-async function goTo({ scene: sceneName, mix }, text) {
+async function goTo({ scene: sceneName, mix }, text, el) {
   const scene = game.scenes.getName(sceneName);
   if (!scene) return ui.notifications.error(`Scene not found: ${sceneName}`);
   const traceparent = newTraceparent();         // the scene switch and its ambience: one trace
   const switched = enqueueScene(() => activate(scene, text, traceparent));
+  switched.then(() => preloadNext(el), () => {});
   if (mix === undefined) return switched;
 
   const audio = enqueueAudio(async () => {
@@ -98,6 +99,18 @@ async function goTo({ scene: sceneName, mix }, text) {
     report("ambience", text, result, token, traceparent);
   });
   return Promise.all([switched, audio]);
+}
+
+/** After a switch, preload the scenes this page's options lead to (Slice 11, #23). Never waits and
+ * never throws: Preload Scenes reports its own problems. Off with the "Preload next scenes after a
+ * scene button" setting. */
+function preloadNext(el) {
+  if (!game.settings.get(MODULE_ID, "preloadAfterGoTo")) return;
+  const pageId = el?.closest?.("[data-page-id]")?.dataset.pageId;
+  const page = pageId && game.journal.find((j) => j.pages.has(pageId))?.pages.get(pageId);
+  if (!page) return;
+  game.modules.get(MODULE_ID)?.api?.gmTools?.run("preload-scenes", { scope: { page: page.uuid, quiet: true } })
+    .catch((err) => console.error(`${MODULE_ID} | preload after scene button`, err));
 }
 
 /** Activate a scene and report how long it took to Greymon Voice's /log (when a token is stored:

@@ -7,11 +7,12 @@
 //   game.macros.get("<id>").execute({ scenes: ["Scene name", ...] })   these scenes
 //   game.macros.get("<id>").execute({ next: true })                     the next scenes, as ticked
 //   game.macros.get("<id>").execute({ page: "JournalEntry.….JournalEntryPage.…" })  that page's next scenes
+// With quiet: true (the Run Sheet's scene buttons, after a switch) only problems are shown.
 // Only players connected right now receive the preload; audio is not included (it plays in Discord).
 
 import { escapeHtml } from "../shared.js";
 import {
-  dialogHtml, groupByFolder, nextPageUuids, nextPlanMessage, pagesForScene, pickScenes, planNext, preloadSummary, startMessage,
+  dialogHtml, groupByFolder, nextPageUuids, nextPlanMessage, pagesForScene, pickScenes, planNext, preloadSummary, shouldShow, startMessage,
 } from "./logic.js";
 
 const folderPath = (f) => (f ? [...(f.ancestors ?? []).reverse().map((a) => a.name), f.name].join(" / ") : "(No folder)");
@@ -97,7 +98,7 @@ export default async function preloadScenes({ scope }) {
   } else if (scope?.next || scope?.page) {
     next = nextScenes(all, scope.page);
     if (!next) return ui.notifications.warn("Preload Scenes: open the Run Sheet page the party is on, then try again.");
-    ui.notifications[next.message.level](next.message.text);
+    if (shouldShow(next.message, next.plan, scope.quiet)) ui.notifications[next.message.level](next.message.text);
     picked = next.plan.picked;
     if (!picked.length) return { results: [], seconds: 0, players: [], next: next.plan };
   } else {
@@ -124,7 +125,7 @@ export default async function preloadScenes({ scope }) {
   if (!picked.length) return ui.notifications.warn("Preload Scenes: no scenes to preload.");
 
   const players = game.users.filter((u) => u.active && u.id !== game.user.id).map((u) => u.name);
-  ui.notifications.info(startMessage(picked.length, players));
+  if (!scope?.quiet) ui.notifications.info(startMessage(picked.length, players));
 
   const started = Date.now();
   const results = [];
@@ -139,6 +140,6 @@ export default async function preloadScenes({ scope }) {
   }
   const secs = ((Date.now() - started) / 1000).toFixed(1);
   const { level, text } = preloadSummary(results, secs);
-  ui.notifications[level](text);
+  if (!scope?.quiet || level !== "info") ui.notifications[level](text);
   return { results, seconds: Number(secs), players, ...(next ? { next: next.plan } : {}) };
 }

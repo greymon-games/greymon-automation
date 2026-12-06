@@ -67,7 +67,10 @@ by the `@GoTo` buttons on the pages that the Run Sheet page on screen offers as 
 section and its option blocks). With no Run Sheet page on screen, it uses the pages with a `@GoTo`
 button for the current scene. The current scene is never preloaded again. From Claude,
 `execute({ next: true })` preloads those scenes without the dialog, `execute({ page: "<page UUID>" })`
-uses that page's options, and `execute({ scenes: [...] })` preloads the scenes named.
+uses that page's options, and `execute({ scenes: [...] })` preloads the scenes named. After a Run
+Sheet scene button (`@GoTo`) switches the scene, the next scenes of the page holding the button are
+preloaded the same way, with a message only when something is wrong; the world setting *Preload next
+scenes after a scene button* turns this off.
 
 **Hand edits.** When a GM loads the world, the module compares each tool's macro with its stub. If one
 was changed or deleted, the GM sees a notice naming it, and nothing is changed. *Configure Settings,

@@ -1,7 +1,7 @@
 // Preload Scenes: picking scenes from Claude's list, the dialog's folder groups and the messages.
 import { describe, expect, it } from "vitest";
 import {
-  dialogHtml, goToScenes, groupByFolder, nextPageUuids, nextPlanMessage, pagesForScene, pickScenes, planNext, preloadSummary, startMessage,
+  dialogHtml, goToScenes, groupByFolder, nextPageUuids, nextPlanMessage, pagesForScene, pickScenes, planNext, preloadSummary, shouldShow, startMessage,
 } from "../../scripts/gm-tools/preload-scenes/logic.js";
 
 const scenes = [
@@ -177,5 +177,19 @@ describe("dialogHtml ticks", () => {
     const html = dialogHtml(groupByFolder(scenes), new Set(["s3"]));
     expect(html).toContain('value="s3" checked>');
     expect(html).not.toContain('value="s1" checked');
+  });
+});
+
+describe("shouldShow", () => {
+  const plan = { options: ["A"], missingPages: [] };
+  it("always shows when not quiet", () => {
+    expect(shouldShow({ level: "info" }, plan, false)).toBe(true);
+  });
+  it("after a scene button, shows only problems", () => {
+    expect(shouldShow({ level: "info" }, plan, true)).toBe(false);
+    expect(shouldShow({ level: "warn" }, plan, true)).toBe(true);
+  });
+  it("after a scene button, says nothing for a page without options", () => {
+    expect(shouldShow({ level: "warn" }, { options: [], missingPages: [] }, true)).toBe(false);
   });
 });

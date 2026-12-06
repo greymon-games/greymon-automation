@@ -133,3 +133,10 @@ export function nextPlanMessage(sourceNames, plan) {
   const level = plan.missingPages.length || plan.missingScenes.length ? "warn" : "info";
   return { level, text: `${parts.join("; ")}.` };
 }
+
+/** Whether to show the plan message. Quiet (after a scene button): only problems, and nothing for a
+ * page without options. */
+export function shouldShow(message, plan, quiet) {
+  if (!quiet) return true;
+  return message.level !== "info" && plan.options.length + plan.missingPages.length > 0;
+}
