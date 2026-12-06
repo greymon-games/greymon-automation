@@ -4,8 +4,6 @@
 .greymon-show,
 .greymon-clip,
 .greymon-stop-speech,
-.greymon-sound,
-.greymon-music,
 .greymon-audio-stop,
 .greymon-play {
   display: inline-block;
@@ -21,8 +19,6 @@
 .greymon-show:hover,
 .greymon-clip:hover,
 .greymon-stop-speech:hover,
-.greymon-sound:hover,
-.greymon-music:hover,
 .greymon-audio-stop:hover,
 .greymon-play:hover {
   background: rgba(0, 0, 0, 0.18);
@@ -43,7 +39,7 @@ aside.greymon-options p {
   margin: 0.25em 0;
 }
 
-/* Slice 2: ▶ label ■ for recorded lines; Kenku sound and music controls. */
+/* Slice 2: ▶ label ■ for recorded lines; Slice 10: play and stop controls. */
 .greymon-clip-group {
   white-space: nowrap;
 }
@@ -53,8 +49,6 @@ aside.greymon-options p {
   padding: 0 0.3em;
 }
 
-.greymon-sound,
-.greymon-music,
 .greymon-audio-stop,
 .greymon-play {
   border-style: dotted;

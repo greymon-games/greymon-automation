@@ -2,7 +2,7 @@
 
 Foundry VTT module (id `greymon-automation`) for Greymon games: GM-side saving throws via
 socketlib, and the Run Sheet controls on synced journal pages (`@GoTo`, `@Show`, `@Clip`,
-`@Sound`, `@Music`). See README.md.
+`@Play`, `@Stop`). See README.md.
 
 ## Specs and constitution live in greymon-platform
 

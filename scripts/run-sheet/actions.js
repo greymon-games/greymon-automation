@@ -18,10 +18,6 @@ const ACTIONS = {
   "greymon-stop-speech": (el) => enqueueSpeech(() => callBot("stop", label(el) || "Stop", {})),
   "greymon-play": (el) => enqueueAudio(() => callBot("play", label(el), { path: el.dataset.path })),
   "greymon-audio-stop": (el) => enqueueAudio(() => callBot("audio-stop", label(el), { role: el.dataset.role })),
-  "greymon-sound": (el) => enqueueAudio(() => callBot("sound", label(el), {
-    soundboard: el.dataset.soundboard, sound: el.dataset.sound, action: el.dataset.action,
-  })),
-  "greymon-music": (el) => enqueueAudio(() => callBot("music", label(el), { playlist: el.dataset.playlist || null })),
 };
 
 const CONTROLS = Object.keys(ACTIONS).map((c) => `.${c}`).join(", ");
@@ -60,7 +56,7 @@ function report(kind, text, result) {
   ui.notifications[level](message);
 }
 
-/** Clip, stop speech, play, stop a bot, sound or music: one bot call and one message. */
+/** Clip, stop speech, play or stop a bot: one bot call and one message. */
 async function callBot(kind, text, data) {
   const token = await botToken();
   if (!token) return ui.notifications.warn("Not done: no voice bot token.");

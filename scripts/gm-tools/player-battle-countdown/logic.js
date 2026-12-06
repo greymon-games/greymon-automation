@@ -8,7 +8,7 @@ export function countdownCard(flavor, remaining) {
 /**
  * The "Countdown end sound" setting: a vault path under Assets/audio, normally an SFX file, played on
  * the Greymon Effects bot → { path }; empty → null (no sound, FR-016). Anything else (for example the
- * old Kenku "Soundboard|Sound" form) throws a message naming the setting.
+ * old "Soundboard|Sound" form) throws a message naming the setting.
  */
 export function parseSoundSetting(text) {
   const path = (text ?? "").trim().replace(/\\/g, "/");

@@ -5,8 +5,8 @@
 // detached window), and gives the control its own click listener.
 
 import {
-  CLIP_PATTERN, GOTO_PATTERN, MUSIC_PATTERN, PLAY_PATTERN, SHOW_PATTERN, SOUND_PATTERN, STOP_PATTERN,
-  parseClip, parseGoTo, parseMusic, parsePlay, parseShow, parseSound, parseStop,
+  CLIP_PATTERN, GOTO_PATTERN, PLAY_PATTERN, SHOW_PATTERN, STOP_PATTERN,
+  parseClip, parseGoTo, parsePlay, parseShow, parseStop,
 } from "./logic.js";
 import { attachControlListeners } from "./actions.js";
 
@@ -88,27 +88,6 @@ export function registerEnrichers() {
         if (!game.user?.isGM) return nothing();
         const { role, label } = parseStop(match);
         return control("greymon-audio-stop", "fa-stop", label, { role });
-      },
-      onRender: attachControlListeners,
-    },
-    {
-      id: "greymon-sound",
-      pattern: SOUND_PATTERN,
-      enricher: async (match) => {
-        if (!game.user?.isGM) return nothing();
-        const { soundboard, sound, action, label } = parseSound(match);
-        return control("greymon-sound", action === "stop" ? "fa-volume-xmark" : "fa-volume-high", label,
-          { soundboard, sound, action });
-      },
-      onRender: attachControlListeners,
-    },
-    {
-      id: "greymon-music",
-      pattern: MUSIC_PATTERN,
-      enricher: async (match) => {
-        if (!game.user?.isGM) return nothing();
-        const { playlist, label } = parseMusic(match);
-        return control("greymon-music", playlist ? "fa-music" : "fa-stop", label, { playlist: playlist ?? "" });
       },
       onRender: attachControlListeners,
     },

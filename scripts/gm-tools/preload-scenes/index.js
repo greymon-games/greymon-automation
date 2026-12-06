@@ -3,7 +3,7 @@
 //
 // By hand: tick the scenes to preload, click Preload. From Claude:
 //   game.macros.get("<id>").execute({ scenes: ["Scene name", ...] })  skips the dialog.
-// Only players connected right now receive the preload; Kenku audio is not included.
+// Only players connected right now receive the preload; audio is not included (it plays in Discord).
 
 import { dialogHtml, groupByFolder, pickScenes, preloadSummary, startMessage } from "./logic.js";
 

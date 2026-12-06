@@ -86,21 +86,13 @@ export function parseStop(match) {
 
 const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
-// ---- Slice 2: clips, stop speech, Kenku sounds and music ---------------------------------------
+// ---- Slice 2: clips and stop speech -------------------------------------------------------------
 //
 //   @Clip[<vault-relative path>]{<label>}     play a recording through the voice bot (▶ label ■)
 //   @Clip[]{<label>}                          stop speech
-//   @Sound[<soundboard>|<sound>]{<label>}     play a Kenku sound; add |stop to stop it
-//   @Music[<playlist>]{<label>}               start Kenku music; @Music[]{<label>} stops it
 
 /** Matches a clip or stop-speech tag. Groups: path (may be empty), label. */
 export const CLIP_PATTERN = /@Clip\[([^\]|]*)\]\{([^}]+)\}/g;
-
-/** Matches a sound tag. Groups: soundboard, sound, optional "stop", label. */
-export const SOUND_PATTERN = /@Sound\[([^\]|]+)\|([^\]|]+)(?:\|(stop))?\]\{([^}]+)\}/g;
-
-/** Matches a music tag. Groups: playlist (may be empty), label. */
-export const MUSIC_PATTERN = /@Music\[([^\]]*)\]\{([^}]+)\}/g;
 
 /** { path (or null for stop speech), label } */
 export function parseClip(match) {
@@ -108,19 +100,7 @@ export function parseClip(match) {
   return { path: clean(path) || null, label: clean(label) };
 }
 
-/** { soundboard, sound, action: "play" | "stop", label } */
-export function parseSound(match) {
-  const [, soundboard, sound, stop, label] = match;
-  return { soundboard: clean(soundboard), sound: clean(sound), action: stop ? "stop" : "play", label: clean(label) };
-}
-
-/** { playlist (or null for stop), label } */
-export function parseMusic(match) {
-  const [, playlist, label] = match;
-  return { playlist: clean(playlist) || null, label: clean(label) };
-}
-
-/** The bot route and body for a control. kind: "clip" | "stop" | "sound" | "music". */
+/** The bot route and body for a control. kind: "clip" | "stop" | "audio-stop" | "play". */
 export function requestFor(kind, data) {
   switch (kind) {
     case "clip":
@@ -131,13 +111,6 @@ export function requestFor(kind, data) {
       return { path: "/audio/stop", body: { role: data.role } };
     case "play":
       return { path: "/audio/play", body: { path: data.path } };
-    case "sound":
-      return {
-        path: data.action === "stop" ? "/kenku/stop" : "/kenku/play",
-        body: { name: data.sound, soundboard: data.soundboard },
-      };
-    case "music":
-      return data.playlist ? { path: "/kenku/music", body: { name: data.playlist } } : { path: "/kenku/music/stop", body: {} };
     default:
       throw new Error(`Unknown control: ${kind}`);
   }
@@ -149,8 +122,6 @@ const ERROR_PREFIX = {
   stop: "Speech not stopped",
   "audio-stop": "Not stopped",
   play: "Not played",
-  sound: "Sound not changed",
-  music: "Music not changed",
 };
 
 function successText(kind, label, body) {
@@ -166,10 +137,6 @@ function successText(kind, label, body) {
       return `▶ ${body?.playing ?? label} (${capital(body?.type ?? "audio")})`;
     case "audio-stop":
       return body?.role === "all" ? "■ All quiet" : `■ ${capital(body?.role ?? label)} stopped`;
-    case "sound":
-      return body?.playing ? `${label}: playing ${body.playing}` : `${label}: stopped ${body?.stopped ?? ""}`.trim();
-    case "music":
-      return body?.playing ? `${label}: playing ${body.playing}` : "Music stopped";
     default:
       return label;
   }
@@ -187,7 +154,7 @@ function botProblem(body) {
 
 /**
  * The GM message for any bot call.
- * @param {"ambience"|"clip"|"stop"|"play"|"audio-stop"|"sound"|"music"} kind
+ * @param {"ambience"|"clip"|"stop"|"play"|"audio-stop"} kind
  * @param {string} label  the control's label
  * @param {{status:number, body:object|null}|{networkError:true}} result
  * @returns {{level:"info"|"warn"|"error", text:string, clearToken:boolean}}

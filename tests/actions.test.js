@@ -1,12 +1,8 @@
-// Slice 2: clip, stop-speech, sound and music tags, their bot requests, and the shared messages.
+// Slice 2: clip and stop-speech tags, their bot requests, and the shared messages.
 import { describe, expect, it } from "vitest";
 import {
   CLIP_PATTERN,
-  SOUND_PATTERN,
-  MUSIC_PATTERN,
   parseClip,
-  parseSound,
-  parseMusic,
   requestFor,
   buildRequest,
   actionMessage,
@@ -29,41 +25,17 @@ describe("parseClip", () => {
   });
 });
 
-describe("parseSound", () => {
-  it("reads soundboard, sound and play", () => {
-    expect(parseSound(first(SOUND_PATTERN, "@Sound[Chase|Alarm Bell]{Alarm bell}")))
-      .toEqual({ soundboard: "Chase", sound: "Alarm Bell", action: "play", label: "Alarm bell" });
-  });
-
-  it("reads stop", () => {
-    expect(parseSound(first(SOUND_PATTERN, "@Sound[Chase|Hooves (Loop)|stop]{Stop hooves}")).action).toBe("stop");
-  });
-
-  it("needs both a soundboard and a sound", () => {
-    expect(first(SOUND_PATTERN, "@Sound[Alarm Bell]{Alarm}")).toBeNull();
-  });
-});
-
-describe("parseMusic", () => {
-  it("reads a playlist", () => {
-    expect(parseMusic(first(MUSIC_PATTERN, "@Music[Chase]{Chase music}"))).toEqual({ playlist: "Chase", label: "Chase music" });
-  });
-
-  it("treats an empty playlist as stop", () => {
-    expect(parseMusic(first(MUSIC_PATTERN, "@Music[]{Stop the music}")).playlist).toBeNull();
-  });
-});
-
 describe("requestFor", () => {
   it("maps each control to its bot route and body", () => {
     expect(requestFor("clip", { path: "Assets/a.mp3" })).toEqual({ path: "/clip", body: { path: "Assets/a.mp3" } });
     expect(requestFor("stop", {})).toEqual({ path: "/stop", body: {} });
-    expect(requestFor("sound", { soundboard: "B", sound: "S", action: "play" }))
-      .toEqual({ path: "/kenku/play", body: { name: "S", soundboard: "B" } });
-    expect(requestFor("sound", { soundboard: "B", sound: "S", action: "stop" }))
-      .toEqual({ path: "/kenku/stop", body: { name: "S", soundboard: "B" } });
-    expect(requestFor("music", { playlist: "Chase" })).toEqual({ path: "/kenku/music", body: { name: "Chase" } });
-    expect(requestFor("music", { playlist: null })).toEqual({ path: "/kenku/music/stop", body: {} });
+    expect(requestFor("play", { path: "Assets/audio/SFX/a.mp3" })).toEqual({ path: "/audio/play", body: { path: "Assets/audio/SFX/a.mp3" } });
+    expect(requestFor("audio-stop", { role: "music" })).toEqual({ path: "/audio/stop", body: { role: "music" } });
+  });
+
+  it("knows no retired kinds", () => {
+    expect(() => requestFor("sound", {})).toThrow("Unknown control: sound");
+    expect(() => requestFor("music", {})).toThrow("Unknown control: music");
   });
 });
 
@@ -90,19 +62,6 @@ describe("actionMessage: success", () => {
     expect(actionMessage("stop", "Stop", ok({ result: "Nothing is playing." })).text).toBe("Nothing was playing");
   });
 
-  it("sound", () => {
-    expect(actionMessage("sound", "Alarm bell", ok({ playing: "Alarm Bell", loop: false })).text)
-      .toBe("Alarm bell: playing Alarm Bell");
-    expect(actionMessage("sound", "Stop hooves", ok({ stopped: "Hooves (Loop)" })).text)
-      .toBe("Stop hooves: stopped Hooves (Loop)");
-  });
-
-  it("music", () => {
-    expect(actionMessage("music", "Chase music", ok({ playing: "Chase", kind: "playlist" })).text)
-      .toBe("Chase music: playing Chase");
-    expect(actionMessage("music", "Stop", ok({ stopped: true })).text).toBe("Music stopped");
-  });
-
   it("ambience is the same as ambienceMessage", () => {
     const result = ok({ mix: "Oak Lodge - Day", unchanged: false, bots: { ambience: "ok" } });
     expect(actionMessage("ambience", "Go", result)).toEqual(ambienceMessage("Go", result));
@@ -114,8 +73,8 @@ describe("actionMessage: errors are the same for every kind", () => {
   const prefixes = {
     clip: "Clip not played",
     stop: "Speech not stopped",
-    sound: "Sound not changed",
-    music: "Music not changed",
+    play: "Not played",
+    "audio-stop": "Not stopped",
     ambience: "Ambience not changed",
   };
 

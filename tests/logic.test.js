@@ -47,7 +47,7 @@ describe("parseGoTo (Slice 10: one mix)", () => {
     expect([...text.matchAll(GOTO_PATTERN)].map((m) => parseGoTo(m).label)).toEqual(["One", "Two", "Three"]);
   });
 
-  it("does not match the retired three-part Kenku form", () => {
+  it("does not match the retired three-part form", () => {
     expect(first(GOTO_PATTERN, "@GoTo[Yard|Ambient|Crickets;Wind]{Go}")).toBeNull();
   });
 });
@@ -177,7 +177,7 @@ describe("@Stop (Slice 10)", () => {
     expect(STOP_ROLES).toEqual(["ambience", "music", "effects", "dialogue", "all"]);
   });
 
-  it("does not match the retired three-part or Kenku forms", () => {
+  it("does not match the retired three-part form or the retired @Sound tag", () => {
     expect(all("@Stop[music|x]{No} @Sound[Ambient|Wind]{Wind}")).toEqual([]);
   });
 
@@ -200,7 +200,7 @@ describe("@Stop (Slice 10)", () => {
   });
 
   it("names the refusal", () => {
-    const error = '"kenku" is not a bot to stop. Use ambience, music, effects, dialogue or all.';
+    const error = '"jukebox" is not a bot to stop. Use ambience, music, effects, dialogue or all.';
     expect(actionMessage("audio-stop", "Stop", { status: 400, body: { error } }).text).toBe(`Not stopped: ${error}`);
   });
 });

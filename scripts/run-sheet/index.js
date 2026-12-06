@@ -1,4 +1,4 @@
-// Run Sheet controls for synced vault pages: @GoTo (scene and Kenku ambience) and @Show (show
+// Run Sheet controls for synced vault pages: @GoTo (scene and ambience mix) and @Show (show
 // an image to players). GM only. No campaign values live here: scene names, sounds and image
 // URLs come from the synced page; the bot address is a world setting.
 

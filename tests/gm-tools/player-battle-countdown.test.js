@@ -18,7 +18,7 @@ describe("parseSoundSetting", () => {
     expect(parseSoundSetting("   ")).toBeNull();
     expect(parseSoundSetting(undefined)).toBeNull();
   });
-  it("refuses the old Kenku form and anything outside Assets/audio, naming the setting", () => {
+  it("refuses the old Soundboard|Sound form and anything outside Assets/audio, naming the setting", () => {
     for (const bad of ["Combat|Sword Clash", "Sword Clash", "Assets/audio", "Assets/images/x.png",
       "/Users/gm/x.mp3", "Assets/audio/../x.mp3", "Assets/audio//x.mp3", "Assets/audio/SFX|Gong"]) {
       expect(() => parseSoundSetting(bad)).toThrow("Countdown end sound must be a vault path under Assets/audio");
