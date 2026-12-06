@@ -117,6 +117,8 @@ export function requestFor(kind, data) {
       return { path: "/stop", body: {} };
     case "audio-stop":
       return { path: "/audio/stop", body: { role: data.role } };
+    case "play":
+      return { path: "/audio/play", body: { path: data.path } };
     case "sound":
       return {
         path: data.action === "stop" ? "/kenku/stop" : "/kenku/play",
@@ -134,6 +136,7 @@ const ERROR_PREFIX = {
   clip: "Clip not played",
   stop: "Speech not stopped",
   "audio-stop": "Not stopped",
+  play: "Not played",
   sound: "Sound not changed",
   music: "Music not changed",
 };
@@ -147,6 +150,8 @@ function successText(kind, label, body) {
       return `${label}: playing`;
     case "stop":
       return body?.result === "Nothing is playing." ? "Nothing was playing" : "Speech stopped";
+    case "play":
+      return `▶ ${body?.playing ?? label} (${capital(body?.type ?? "audio")})`;
     case "audio-stop":
       return body?.role === "all" ? "■ All quiet" : `■ ${capital(body?.role ?? label)} stopped`;
     case "sound":
@@ -170,7 +175,7 @@ function botProblem(body) {
 
 /**
  * The GM message for any bot call.
- * @param {"ambience"|"clip"|"stop"|"audio-stop"|"sound"|"music"} kind
+ * @param {"ambience"|"clip"|"stop"|"play"|"audio-stop"|"sound"|"music"} kind
  * @param {string} label  the control's label
  * @param {{status:number, body:object|null}|{networkError:true}} result
  * @returns {{level:"info"|"warn"|"error", text:string, clearToken:boolean}}

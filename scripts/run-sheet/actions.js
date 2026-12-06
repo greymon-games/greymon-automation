@@ -43,10 +43,10 @@ export function attachControlListeners(root) {
   for (const el of controls) el.addEventListener("click", handleControlClick);
 }
 
-/** Play one Kenku soundboard sound through Greymon Voice, on the Kenku queue, with the same
- * request and messages as an @Sound button. Used by Player Battle Countdown (FR-016). */
-export function playKenkuSound({ soundboard, sound }, label) {
-  return enqueueAudio(() => callBot("sound", label, { soundboard, sound, action: "play" }));
+/** Play one vault sound through Greymon Voice's /audio/play, on the audio queue; the folder picks
+ * the bot. Used by Player Battle Countdown (FR-016). */
+export function playSound(path, label) {
+  return enqueueAudio(() => callBot("play", label, { path }));
 }
 
 async function botToken() {
@@ -59,7 +59,7 @@ function report(kind, text, result) {
   ui.notifications[level](message);
 }
 
-/** Clip, stop speech, stop a bot, sound or music: one bot call and one message. */
+/** Clip, stop speech, play, stop a bot, sound or music: one bot call and one message. */
 async function callBot(kind, text, data) {
   const token = await botToken();
   if (!token) return ui.notifications.warn("Not done: no voice bot token.");

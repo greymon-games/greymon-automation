@@ -67,8 +67,8 @@ versions are kept first in the GM-only journal "Greymon Automation Restore Log".
 turns an existing macro full of code into a stub the first time a tool ships.
 
 **Settings** (world, GM only): *Forge campaign folder*, *Sync folder* (default `_sync`), *Player
-journals* (comma-separated journal names, `*` matches any text) and *Countdown end sound* (a Kenku
-sound, `Soundboard|Sound`). A tool that needs an empty setting stops with a message naming it.
+journals* (comma-separated journal names, `*` matches any text) and *Countdown end sound* (a vault
+path under `Assets/audio`, normally an `SFX` file, played on the Greymon Effects bot). A tool that needs an empty setting stops with a message naming it.
 
 ## Install
 

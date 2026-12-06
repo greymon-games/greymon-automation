@@ -1,5 +1,6 @@
 // Player Battle Countdown (GM): pauses the game and runs a 30-second countdown card in chat. At 0 it
-// posts "Time's up!" and plays the "Countdown end sound" setting through Kenku FM via Greymon Voice,
+// posts "Time's up!" and plays the "Countdown end sound" setting (a vault path) on the Greymon Effects
+// bot via Greymon Voice,
 // from the GM's browser (constitution principle V: Foundry clients play no session audio). If the
 // sound can't play, the GM sees a warning; the pause and countdown are not affected.
 
@@ -30,8 +31,8 @@ export default async function playerBattleCountdown() {
     await ChatMessage.create({ content: `<b>${END_MESSAGE}</b>`, speaker: { alias: "GM" } });
     if (sound) {
       // Loaded here, not at the top: the Run Sheet code needs Foundry's classes.
-      const { playKenkuSound } = await import("../../run-sheet/actions.js");
-      await playKenkuSound(sound, "Countdown end sound");
+      const { playSound } = await import("../../run-sheet/actions.js");
+      await playSound(sound.path, "Countdown end sound");
     }
   }, 1000);
   return undefined;

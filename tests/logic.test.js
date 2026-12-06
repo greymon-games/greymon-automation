@@ -202,3 +202,27 @@ describe("@Stop (Slice 10)", () => {
     expect(actionMessage("audio-stop", "Stop", { status: 400, body: { error } }).text).toBe(`Not stopped: ${error}`);
   });
 });
+
+describe("play (Slice 10: /audio/play)", () => {
+  const ok = (body) => ({ status: 200, body });
+  it("posts the path to /audio/play", () => {
+    expect(requestFor("play", { path: "Assets/audio/Shared/SFX/Gong.mp3" }))
+      .toEqual({ path: "/audio/play", body: { path: "Assets/audio/Shared/SFX/Gong.mp3" } });
+  });
+  it("names what plays and on which bot", () => {
+    expect(actionMessage("play", "Gong", ok({ type: "effects", playing: "Gong", loop: false, bots: { effects: "ok" } })))
+      .toEqual({ level: "info", text: "▶ Gong (Effects)", clearToken: false });
+    expect(actionMessage("play", "Theme", ok({ type: "music", playing: "Theme", tracks: 1,
+      bots: { music: "ok", ambience: "ok" } })).text).toBe("▶ Theme (Music)");
+  });
+  it("warns when the bot is down", () => {
+    expect(actionMessage("play", "Gong", ok({ type: "effects", playing: null,
+      bots: { effects: "Greymon Effects is not running" } }))).toEqual({
+      level: "warn", text: "Greymon Effects is not running.", clearToken: false,
+    });
+  });
+  it("names a refused path", () => {
+    expect(actionMessage("play", "Gong", { status: 400, body: { error: "Sound not found: x" } }).text)
+      .toBe("Not played: Sound not found: x");
+  });
+});
