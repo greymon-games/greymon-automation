@@ -1,11 +1,12 @@
 // Run Sheet logic with no Foundry globals, so it can be unit-tested (npm test).
 //
-// The synced journal pages carry two tags, written by the vault sync, never typed by hand:
+// The synced journal pages carry these tags, written by the vault sync, never typed by hand:
 //
 //   @GoTo[<scene name>]{<label>}            switch scene only
 //   @GoTo[<scene name>|<mix>]{<label>}      switch scene, then crossfade ambience to the mix
 //   @GoTo[<scene name>|]{<label>}           switch scene, then fade ambience out
 //   @Show[<image URL>]{<label>}  or  @Show[<image URL>|<player title>]{<label>}   show an image
+//   @Stop[<role>]{<label>}                   fade a bot out (see below)
 //
 // See specs/010-discord-audio-bots/contracts/journal-tags.md in the greymon-platform repository.
 
@@ -55,6 +56,24 @@ export function buildAmbienceRequest(botUrl, token, mix) {
   return buildRequest(botUrl, token, "/audio/ambience", { mix: mix ?? "" });
 }
 
+// ---- Slice 10: stop a bot ----------------------------------------------------------------------
+//
+//   @Stop[<role>]{<label>}    fade one bot out: ambience, music, effects, dialogue, or all (all quiet)
+
+/** The roles @Stop may name. */
+export const STOP_ROLES = ["ambience", "music", "effects", "dialogue", "all"];
+
+/** Matches a stop tag. Groups: role, label. */
+export const STOP_PATTERN = /@Stop\[([^\]|]*)\]\{([^}]+)\}/g;
+
+/** { role (lower case), label } */
+export function parseStop(match) {
+  const [, role, label] = match;
+  return { role: clean(role).toLowerCase(), label: clean(label) };
+}
+
+const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
 // ---- Slice 2: clips, stop speech, Kenku sounds and music ---------------------------------------
 //
 //   @Clip[<vault-relative path>]{<label>}     play a recording through the voice bot (▶ label ■)
@@ -96,6 +115,8 @@ export function requestFor(kind, data) {
       return { path: "/clip", body: { path: data.path } };
     case "stop":
       return { path: "/stop", body: {} };
+    case "audio-stop":
+      return { path: "/audio/stop", body: { role: data.role } };
     case "sound":
       return {
         path: data.action === "stop" ? "/kenku/stop" : "/kenku/play",
@@ -112,6 +133,7 @@ const ERROR_PREFIX = {
   ambience: "Ambience not changed",
   clip: "Clip not played",
   stop: "Speech not stopped",
+  "audio-stop": "Not stopped",
   sound: "Sound not changed",
   music: "Music not changed",
 };
@@ -125,6 +147,8 @@ function successText(kind, label, body) {
       return `${label}: playing`;
     case "stop":
       return body?.result === "Nothing is playing." ? "Nothing was playing" : "Speech stopped";
+    case "audio-stop":
+      return body?.role === "all" ? "■ All quiet" : `■ ${capital(body?.role ?? label)} stopped`;
     case "sound":
       return body?.playing ? `${label}: playing ${body.playing}` : `${label}: stopped ${body?.stopped ?? ""}`.trim();
     case "music":
@@ -146,7 +170,7 @@ function botProblem(body) {
 
 /**
  * The GM message for any bot call.
- * @param {"ambience"|"clip"|"stop"|"sound"|"music"} kind
+ * @param {"ambience"|"clip"|"stop"|"audio-stop"|"sound"|"music"} kind
  * @param {string} label  the control's label
  * @param {{status:number, body:object|null}|{networkError:true}} result
  * @returns {{level:"info"|"warn"|"error", text:string, clearToken:boolean}}

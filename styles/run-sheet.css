@@ -5,7 +5,8 @@
 .greymon-clip,
 .greymon-stop-speech,
 .greymon-sound,
-.greymon-music {
+.greymon-music,
+.greymon-audio-stop {
   display: inline-block;
   padding: 0 0.4em;
   border: 1px solid var(--color-border-dark, #555);
@@ -20,7 +21,8 @@
 .greymon-clip:hover,
 .greymon-stop-speech:hover,
 .greymon-sound:hover,
-.greymon-music:hover {
+.greymon-music:hover,
+.greymon-audio-stop:hover {
   background: rgba(0, 0, 0, 0.18);
 }
 
@@ -50,6 +52,7 @@ aside.greymon-options p {
 }
 
 .greymon-sound,
-.greymon-music {
+.greymon-music,
+.greymon-audio-stop {
   border-style: dotted;
 }

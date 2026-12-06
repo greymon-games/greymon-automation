@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  STOP_PATTERN,
+  STOP_ROLES,
+  parseStop,
+  requestFor,
+  actionMessage,
   GOTO_PATTERN,
   SHOW_PATTERN,
   parseGoTo,
@@ -152,5 +157,48 @@ describe("parseShow", () => {
 
   it("treats a blank player title as none", () => {
     expect(parseShow(first(SHOW_PATTERN, `@Show[${url}| ]{Show}`)).title).toBeNull();
+  });
+});
+
+describe("@Stop (Slice 10)", () => {
+  const all = (text) => [...text.matchAll(STOP_PATTERN)].map(parseStop);
+  const ok = (body) => ({ status: 200, body });
+
+  it("parses a role and a label", () => {
+    expect(all("@Stop[music]{Music off} and @Stop[ All ]{All quiet}")).toEqual([
+      { role: "music", label: "Music off" },
+      { role: "all", label: "All quiet" },
+    ]);
+  });
+
+  it("lists the five roles", () => {
+    expect(STOP_ROLES).toEqual(["ambience", "music", "effects", "dialogue", "all"]);
+  });
+
+  it("does not match the retired three-part or Kenku forms", () => {
+    expect(all("@Stop[music|x]{No} @Sound[Ambient|Wind]{Wind}")).toEqual([]);
+  });
+
+  it("posts the role to /audio/stop", () => {
+    expect(requestFor("audio-stop", { role: "effects" })).toEqual({ path: "/audio/stop", body: { role: "effects" } });
+  });
+
+  it("says which bot stopped", () => {
+    expect(actionMessage("audio-stop", "Music off", ok({ role: "music", stopped: { music: "Chase" },
+      bots: { music: "ok" } }))).toEqual({ level: "info", text: "■ Music stopped", clearToken: false });
+    expect(actionMessage("audio-stop", "Quiet", ok({ role: "all", stopped: {},
+      bots: { dialogue: "ok", ambience: "ok", music: "ok", effects: "ok" } })).text).toBe("■ All quiet");
+  });
+
+  it("warns when a bot is down", () => {
+    expect(actionMessage("audio-stop", "Quiet", ok({ role: "all", stopped: {},
+      bots: { dialogue: "ok", ambience: "ok", music: "Greymon Music is not running", effects: "ok" } }))).toEqual({
+      level: "warn", text: "Greymon Music is not running.", clearToken: false,
+    });
+  });
+
+  it("names the refusal", () => {
+    const error = '"kenku" is not a bot to stop. Use ambience, music, effects, dialogue or all.';
+    expect(actionMessage("audio-stop", "Stop", { status: 400, body: { error } }).text).toBe(`Not stopped: ${error}`);
   });
 });

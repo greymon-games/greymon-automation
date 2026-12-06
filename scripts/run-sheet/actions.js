@@ -16,6 +16,7 @@ const ACTIONS = {
   "greymon-show": (el) => showImage(el.dataset),
   "greymon-clip": (el) => enqueueSpeech(() => callBot("clip", label(el), { path: el.dataset.path })),
   "greymon-stop-speech": (el) => enqueueSpeech(() => callBot("stop", label(el) || "Stop", {})),
+  "greymon-audio-stop": (el) => enqueueAudio(() => callBot("audio-stop", label(el), { role: el.dataset.role })),
   "greymon-sound": (el) => enqueueAudio(() => callBot("sound", label(el), {
     soundboard: el.dataset.soundboard, sound: el.dataset.sound, action: el.dataset.action,
   })),
@@ -58,7 +59,7 @@ function report(kind, text, result) {
   ui.notifications[level](message);
 }
 
-/** Clip, stop speech, sound or music: one bot call and one message. */
+/** Clip, stop speech, stop a bot, sound or music: one bot call and one message. */
 async function callBot(kind, text, data) {
   const token = await botToken();
   if (!token) return ui.notifications.warn("Not done: no voice bot token.");
