@@ -2,7 +2,7 @@
   "id": "greymon-automation",
   "title": "Greymon Automation",
   "description": "GM-side helpers for Greymon games: rolls monster saving throws requested by player macros and applies the results (Prone, pushes, Searing Smite burns), using socketlib; and Run Sheet controls on synced journal pages (scene and ambience-mix buttons, show-to-players image links, recorded-line clips, and play and stop buttons for the Discord audio bots); and general GM tools whose world macros call the module (Preload Scenes and others), with a check for hand-edited tool macros.",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "authors": [
     {
       "name": "Mark"
@@ -34,7 +34,7 @@
   ],
   "socket": true,
   "url": "https://github.com/greymon-games/greymon-automation",
-  "manifest": "https://raw.githubusercontent.com/greymon-games/greymon-automation/main/module.json",
-  "download": "https://raw.githubusercontent.com/greymon-games/greymon-automation/main/dist/module.zip",
+  "manifest": "https://raw.githubusercontent.com/greymon-games/greymon-automation/008-telemetry-traces/module.json",
+  "download": "https://raw.githubusercontent.com/greymon-games/greymon-automation/008-telemetry-traces/dist/module.zip",
   "license": "MIT"
 }
