@@ -23,13 +23,19 @@ Journal pages synced from the campaign's Obsidian vault can carry these tags. Th
 - `@Show[<image URL>]{label}` or `@Show[<image URL>|<player title>]{label}` is a **show link**. One click shows the image to every connected player, titled only if a player title is given. The label is never shown to players.
 - From 1.8.0 a show link can also play a sound: `@Show[<image URL>|<player title>|<vault path>]{label}`, or `@Show[<image URL>||<vault path>]{label}` for no player title. The vault path is the same kind of path `@Play` takes (see below). One click shows the image first, then queues the sound exactly as a `@Play` click would: the same bot by folder, the same audio queue, so an effect ending in "(Loop)" loops and Music dips the ambience. The GM gets one message, for example "Shown to players. ▶ Drone (Loop).ogg (Effects)". If there is no token, or the sound fails, the image is still shown and the message says why the sound wasn't played. The link has a speaker icon after its label and a tooltip naming the file. Image and sound are not frame-synced: each player's browser loads the image at its own pace. A player title can't contain `|`.
 
-Both render only for GM users. Players see nothing, even on a page shared with them by mistake.
+Every control renders only for GM users. Players see nothing, even on a page shared with them by mistake.
 
 Recorded lines, and playing and stopping sounds (also written by the vault sync):
 
 - `@Clip[<vault-relative path>]{label}` draws **▶ label** followed by a **■** stop control. ▶ plays that recording through the Greymon Voice bot (a new clip or line cuts off whatever it is playing); ■ stops speech. `@Clip[]{label}` is a stop-speech control on its own.
 - `@Play[<vault path>]{label}` draws **▶ label**, which plays a file from the vault's `Assets/audio` on the bot its folder names: `Dialogue` or `Narration` on Greymon Voice, `Music` on Greymon Music (a folder under `Music` plays as a playlist, and the ambience dips until it ends), `SFX` on Greymon Effects (a file ending in "(Loop)" loops until the next effect), `Ambience` on Greymon Ambience.
 - `@Stop[<role>]{label}` draws **■ label**, which fades one bot out: `ambience`, `music`, `effects` or `dialogue` (cuts off the line), or `all` for all quiet.
+
+Giving items (from 1.9.0; also written by the vault sync):
+
+- `@Give[<item>|<target>|<quantity>]{label}` draws a **gift link**, which copies an item into an actor's inventory. `<item>` is a UUID (`Item.<id>` for a world Item, `Compendium.<pack>.Item.<id>` for a compendium entry, as Foundry's own drag gives) or a name. A name is looked up in the world Items first, then in the Item compendiums (see the settings). `<target>` is `party` for the dnd5e primary party (a group actor), or an actor's name; with no target (`@Give[<item>]{label}`, or `@Give[<item>||<quantity>]{label}`) the GM picks one at click time: the party, other groups, or a player character. `<quantity>` is a whole number, 1 if left out.
+- The item is always copied: a world Item stays in the Items sidebar, and a compendium entry keeps its compendium source. A consumable the target already holds from the same source (same name, not inside a container) has its quantity raised, as dnd5e does when one is dropped on a sheet; anything else is a new copy with that quantity. A container comes with its contents. Spells, features and other items without a quantity are refused.
+- The GM gets one message, for example "Given: Potion of Healing ×2 to The Party (now 4)", and players see "The Party receives Potion of Healing ×2." in chat. A name that matches several items, an unknown target, or no primary party gives nothing and says why. A double click gives once.
 
 Speech clicks and audio clicks (ambience, play, stop) are queued separately, so stopping speech never waits behind a scene switch. Scene switches from `@GoTo` have a queue of their own: they run one at a time, and a switch that a later click replaced before it started is skipped, so after quick clicks the last scene clicked is the one left active, with its mix.
 
@@ -40,9 +46,11 @@ The controls also work in a detached journal window ("Detach Window"). From 1.7.
 **Settings:**
 
 - *Voice bot address* (world, GM only, default `http://127.0.0.1:8765`). Scene buttons call it from the GM's browser, so they work only on the computer running the bot.
+- *Announce given items in chat* (world, GM only, default on). A gift link posts "<who> receives <item>." for everyone.
+- *Compendiums for give links by name* (world, GM only, default blank). Item compendium ids, comma-separated (for example `world.loot, dnd5e.equipment24`), searched in that order when a gift link names an item that is not a world Item; the first one holding the name wins. Blank searches every Item compendium and refuses a name found in two of them (use a UUID or this setting).
 - *Reset voice bot token*. The bot's API token is asked for on the first scene button click and kept in that browser's local storage only. It is never stored in the world or in this module. The token is also cleared automatically if the bot rejects it.
 
-The module holds no campaign values: scene names, sounds and image URLs come from the synced pages.
+The module holds no campaign values: scene names, sounds, image URLs and items come from the synced pages.
 
 ## Sound Search (GM only)
 
@@ -99,7 +107,7 @@ To release an update: raise `version` in `module.json`, rebuild `dist/module.zip
 
 ## Development
 
-`npm install`, then `npm test` runs the Vitest tests for the Run Sheet logic (`scripts/run-sheet/logic.js`) and each GM tool's `logic.js`.
+`npm install`, then `npm test` runs the Vitest tests for the Run Sheet logic (`scripts/run-sheet/logic.js` and `give.js`) and each GM tool's `logic.js`.
 
 This repository is public. `npm run spoiler-check` must pass before each commit: it checks every
 tracked file and `dist/module.zip` against a private deny list kept outside this repository, and

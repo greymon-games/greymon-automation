@@ -7,6 +7,7 @@ import { enqueueAudio, enqueueScene, enqueueSpeech, post, sendLog, setAmbience }
 import { clickLog, makeMissedLog, newTraceparent, sceneLog } from "./telemetry.js";
 import { notify } from "./feedback.js";
 import { clearToken, getToken, storedToken } from "./token.js";
+import { giveItem } from "./give-action.js";
 
 export const MODULE_ID = "greymon-automation";
 
@@ -20,6 +21,7 @@ const ACTIONS = {
   "greymon-stop-speech": (el) => enqueueSpeech(() => callBot("stop", label(el) || "Stop", {}, el)),
   "greymon-play": (el) => enqueueAudio(() => callBot("play", label(el), { path: el.dataset.path }, el)),
   "greymon-audio-stop": (el) => enqueueAudio(() => callBot("audio-stop", label(el), { role: el.dataset.role }, el)),
+  "greymon-give": (el) => giveItem(el.dataset, label(el), el),
 };
 
 const CONTROLS = Object.keys(ACTIONS).map((c) => `.${c}`).join(", ");

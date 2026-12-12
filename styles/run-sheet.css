@@ -5,7 +5,8 @@
 .greymon-clip,
 .greymon-stop-speech,
 .greymon-audio-stop,
-.greymon-play {
+.greymon-play,
+.greymon-give {
   display: inline-block;
   padding: 0 0.4em;
   border: 1px solid var(--color-border-dark, #555);
@@ -20,7 +21,8 @@
 .greymon-clip:hover,
 .greymon-stop-speech:hover,
 .greymon-audio-stop:hover,
-.greymon-play:hover {
+.greymon-play:hover,
+.greymon-give:hover {
   background: rgba(0, 0, 0, 0.18);
 }
 
@@ -52,6 +54,11 @@ aside.greymon-options p {
 .greymon-audio-stop,
 .greymon-play {
   border-style: dotted;
+}
+
+/* Slice 18: give an item. */
+.greymon-give {
+  border-color: var(--color-border-highlight, #c9593f);
 }
 
 /* Sound Search window (GM only, Slice 13). */

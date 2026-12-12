@@ -8,6 +8,7 @@ import {
   CLIP_PATTERN, GOTO_PATTERN, PLAY_PATTERN, SHOW_PATTERN, STOP_PATTERN,
   parseClip, parseGoTo, parsePlay, parseShow, parseStop, showSoundTooltip,
 } from "./logic.js";
+import { GIVE_PATTERN, giveTooltip, parseGive } from "./give.js";
 import { attachControlListeners } from "./actions.js";
 
 function control(className, icon, label, data) {
@@ -97,6 +98,21 @@ export function registerEnrichers() {
         if (!game.user?.isGM) return nothing();
         const { role, label } = parseStop(match);
         return control("greymon-audio-stop", "fa-stop", label, { role });
+      },
+      onRender: attachControlListeners,
+    },
+    {
+      // 🎁 label : give an item to the party, a named actor, or one the GM picks (Slice 18).
+      id: "greymon-give",
+      pattern: GIVE_PATTERN,
+      enricher: async (match) => {
+        if (!game.user?.isGM) return nothing();
+        const give = parseGive(match);
+        const a = control("greymon-give", "fa-gift", give.label, {
+          item: give.item, target: give.target ?? "", quantity: give.quantityText,
+        });
+        a.title = giveTooltip(give);
+        return a;
       },
       onRender: attachControlListeners,
     },

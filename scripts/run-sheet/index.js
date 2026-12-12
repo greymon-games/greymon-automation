@@ -1,5 +1,5 @@
-// Run Sheet controls for synced vault pages: @GoTo (scene and ambience mix) and @Show (show
-// an image to players). GM only. No campaign values live here: scene names, sounds and image
+// Run Sheet controls for synced vault pages: @GoTo (scene and ambience mix), @Show (show
+// an image to players), @Clip, @Play, @Stop and @Give (give an item, Slice 18). GM only. No campaign values live here: scene names, sounds and image
 // URLs come from the synced page; the bot address is a world setting.
 
 import { MODULE_ID, handleControlClick } from "./actions.js";
@@ -23,6 +23,24 @@ Hooks.once("init", () => {
     icon: "fa-solid fa-key",
     type: ResetTokenMenu,
     restricted: false,
+  });
+  game.settings.register(MODULE_ID, "giveAnnounce", {
+    name: "Announce given items in chat",
+    hint: "When a Run Sheet give link gives an item, post \"<who> receives <item>.\" in chat for everyone.",
+    scope: "world",
+    config: true,
+    restricted: true,
+    type: Boolean,
+    default: true,
+  });
+  game.settings.register(MODULE_ID, "giveCompendiums", {
+    name: "Compendiums for give links by name",
+    hint: "Item compendium ids, comma-separated, searched in this order when a give link names an item that is not a world Item (the first one holding it wins). Blank: every Item compendium, and a name found in two of them is refused.",
+    scope: "world",
+    config: true,
+    restricted: true,
+    type: String,
+    default: "",
   });
   registerEnrichers();
 });
