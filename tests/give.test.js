@@ -79,6 +79,7 @@ describe("helpers", () => {
     expect(giveTooltip({ item: "Rope", target: null, quantity: 1 })).toBe("Gives Rope to a character you pick");
     expect(giveTooltip({ item: "Potion", target: "party", quantity: 2 })).toBe("Gives Potion ×2 to the party");
     expect(giveTooltip({ item: "Potion", target: "Test Hero", quantity: null })).toBe("Gives Potion to Test Hero");
+    expect(giveTooltip({ item: "Compendium.x.y.Item.z", target: "party", quantity: 1 }, "Lamp")).toBe("Gives Lamp to the party");
   });
 
   it("isDoubleClick", () => {
@@ -142,6 +143,10 @@ describe("targets", () => {
   it("picker: party, groups, player characters", () => {
     expect(targetChoices(actors, "p").map((c) => `${c.kind}:${c.name}`))
       .toEqual(["party:The Party", "group:Another Group", "character:Ann", "character:Zed"]);
+  });
+  it("picker: party members right after the party", () => {
+    expect(targetChoices(actors, "p", ["c2", "c3"]).map((c) => `${c.kind}:${c.name}`))
+      .toEqual(["party:The Party", "member:Spare", "member:Zed", "group:Another Group", "character:Ann"]);
   });
   it("picker with no party set", () => {
     expect(targetChoices(actors, null)[0]).toEqual({ id: "g", name: "Another Group", kind: "group" });

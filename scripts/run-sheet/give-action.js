@@ -58,7 +58,7 @@ async function findItem(ref) {
     return doc?.documentName === "Item" ? { item: doc } : { error: "no-uuid" };
   }
   const world = game.items.map((i) => ({ uuid: i.uuid, name: i.name }));
-  const allPacks = game.packs.filter((p) => p.documentName === "Item").map((p) => ({ id: p.collection, label: p.title, pack: p }));
+  const allPacks = game.packs.filter((p) => p.documentName === "Item").map((p) => ({ id: p.collection, label: p.collection, pack: p }));
   const { packs, ordered } = packOrder(game.settings.get(MODULE_ID, "giveCompendiums"), allPacks);
   for (const p of packs) {
     const index = await p.pack.getIndex();
@@ -80,6 +80,7 @@ async function findTarget(target, el) {
   const choices = targetChoices(
     game.actors.map((a) => ({ id: a.id, name: a.name, type: a.type, hasPlayerOwner: a.hasPlayerOwner })),
     party?.id ?? null,
+    party?.system?.members?.map?.((m) => m.actor?.id).filter(Boolean) ?? [],
   );
   if (!choices.length) return { error: "no-actor" };
   const id = await pickTarget(choices, el);
@@ -128,7 +129,7 @@ function announce({ item, quantity, target }) {
 
 // ---- The picker: in the clicked window, as the token prompt is (Slice 14) ----------------------
 
-const KIND = { party: "Party", group: "Group", character: "Character" };
+const KIND = { party: "Party", member: "Party member", group: "Group", character: "Character" };
 
 function pickerConfig(choices) {
   const esc = (s) => foundry.utils.escapeHTML?.(s) ?? s;

@@ -52,10 +52,11 @@ export function isUuid(ref) {
 /** "×3", or nothing for one. */
 const times = (n) => (n > 1 ? ` ×${n}` : "");
 
-/** The tooltip on a give link. */
-export function giveTooltip({ item, target, quantity }) {
+/** The tooltip on a give link. name: the item's name when the tag holds a UUID (else the tag's
+ * item is used). */
+export function giveTooltip({ item, target, quantity }, name) {
   const who = target === null ? "a character you pick" : target === "party" ? "the party" : target;
-  return `Gives ${item}${times(quantity ?? 1)} to ${who}`;
+  return `Gives ${name || item}${times(quantity ?? 1)} to ${who}`;
 }
 
 /**
@@ -95,17 +96,22 @@ export function pickByName(name, world, packs, ordered) {
 }
 
 /**
- * Who a give link can go to, for the picker: the primary party first, then other group actors,
- * then player characters, each group by name. actors: [{ id, name, type, hasPlayerOwner }].
- * @returns {{id:string, name:string, kind:"party"|"group"|"character"}[]}
+ * Who a give link can go to, for the picker: the primary party first, then its members, then
+ * other group actors, then the other player characters, each group by name. actors: [{ id, name,
+ * type, hasPlayerOwner }]. memberIds: the party's member actor ids.
+ * @returns {{id:string, name:string, kind:"party"|"member"|"group"|"character"}[]}
  */
-export function targetChoices(actors, partyId) {
+export function targetChoices(actors, partyId, memberIds = []) {
   const byName = (a, b) => a.name.localeCompare(b.name);
+  const members = new Set(memberIds);
   const party = actors.filter((a) => a.id === partyId);
-  const groups = actors.filter((a) => a.type === "group" && a.id !== partyId).sort(byName);
-  const pcs = actors.filter((a) => a.type === "character" && a.hasPlayerOwner && a.id !== partyId).sort(byName);
+  const inParty = actors.filter((a) => members.has(a.id) && a.id !== partyId).sort(byName);
+  const rest = actors.filter((a) => a.id !== partyId && !members.has(a.id));
+  const groups = rest.filter((a) => a.type === "group").sort(byName);
+  const pcs = rest.filter((a) => a.type === "character" && a.hasPlayerOwner).sort(byName);
   return [
     ...party.map((a) => ({ id: a.id, name: a.name, kind: "party" })),
+    ...inParty.map((a) => ({ id: a.id, name: a.name, kind: "member" })),
     ...groups.map((a) => ({ id: a.id, name: a.name, kind: "group" })),
     ...pcs.map((a) => ({ id: a.id, name: a.name, kind: "character" })),
   ];

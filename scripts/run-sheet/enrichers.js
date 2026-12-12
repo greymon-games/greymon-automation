@@ -8,7 +8,7 @@ import {
   CLIP_PATTERN, GOTO_PATTERN, PLAY_PATTERN, SHOW_PATTERN, STOP_PATTERN,
   parseClip, parseGoTo, parsePlay, parseShow, parseStop, showSoundTooltip,
 } from "./logic.js";
-import { GIVE_PATTERN, giveTooltip, parseGive } from "./give.js";
+import { GIVE_PATTERN, giveTooltip, isUuid, parseGive } from "./give.js";
 import { attachControlListeners } from "./actions.js";
 
 function control(className, icon, label, data) {
@@ -111,7 +111,12 @@ export function registerEnrichers() {
         const a = control("greymon-give", "fa-gift", give.label, {
           item: give.item, target: give.target ?? "", quantity: give.quantityText,
         });
-        a.title = giveTooltip(give);
+        // A UUID's name, from the compendium index or the world, when Foundry has it at hand.
+        let name = null;
+        if (isUuid(give.item)) {
+          try { name = fromUuidSync(give.item, { strict: false })?.name ?? null; } catch { name = null; }
+        }
+        a.title = giveTooltip(give, name);
         return a;
       },
       onRender: attachControlListeners,
