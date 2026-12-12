@@ -150,3 +150,9 @@ aside.greymon-options p {
 .greymon-toast.error {
   background: rgba(130, 20, 20, 0.95);
 }
+
+/* Slice 16: a show link that also plays a sound has a speaker icon after its label. */
+.greymon-show-speaker {
+  font-size: 0.85em;
+  opacity: 0.8;
+}

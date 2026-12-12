@@ -17,10 +17,11 @@ Used by player attack macros that push, knock prone or burn their targets. A GM 
 
 ## Run Sheet controls (GM only)
 
-Journal pages synced from the campaign's Obsidian vault can carry two tags. The vault sync writes them; nobody types them by hand.
+Journal pages synced from the campaign's Obsidian vault can carry these tags. The vault sync writes them; nobody types them by hand.
 
 - `@GoTo[<scene>]{label}` is a **scene button**. One click activates the Foundry scene, which moves every player to it. `@GoTo[<scene>|<mix>]{label}` then asks Greymon Voice to crossfade the Greymon Ambience bot to that ambience mix (the same mix already playing carries on); `@GoTo[<scene>|]{label}` fades the ambience out. The scene switches even if a bot is down, and the GM sees a short message either way.
 - `@Show[<image URL>]{label}` or `@Show[<image URL>|<player title>]{label}` is a **show link**. One click shows the image to every connected player, titled only if a player title is given. The label is never shown to players.
+- From 1.8.0 a show link can also play a sound: `@Show[<image URL>|<player title>|<vault path>]{label}`, or `@Show[<image URL>||<vault path>]{label}` for no player title. The vault path is the same kind of path `@Play` takes (see below). One click shows the image first, then queues the sound exactly as a `@Play` click would: the same bot by folder, the same audio queue, so an effect ending in "(Loop)" loops and Music dips the ambience. The GM gets one message, for example "Shown to players. ▶ Drone (Loop).ogg (Effects)". If there is no token, or the sound fails, the image is still shown and the message says why the sound wasn't played. The link has a speaker icon after its label and a tooltip naming the file. Image and sound are not frame-synced: each player's browser loads the image at its own pace. A player title can't contain `|`.
 
 Both render only for GM users. Players see nothing, even on a page shared with them by mistake.
 

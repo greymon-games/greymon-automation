@@ -6,7 +6,7 @@
 
 import {
   CLIP_PATTERN, GOTO_PATTERN, PLAY_PATTERN, SHOW_PATTERN, STOP_PATTERN,
-  parseClip, parseGoTo, parsePlay, parseShow, parseStop,
+  parseClip, parseGoTo, parsePlay, parseShow, parseStop, showSoundTooltip,
 } from "./logic.js";
 import { attachControlListeners } from "./actions.js";
 
@@ -48,8 +48,17 @@ export function registerEnrichers() {
       pattern: SHOW_PATTERN,
       enricher: async (match) => {
         if (!game.user?.isGM) return nothing();
-        const { src, title, label } = parseShow(match);
-        return control("greymon-show", "fa-eye", label, { src, title: title ?? "" });
+        const { src, title, sound, label } = parseShow(match);
+        if (!sound) return control("greymon-show", "fa-eye", label, { src, title: title ?? "" });
+        // With a sound (Slice 16): a speaker icon after the label, and the file name as a tooltip.
+        const a = control("greymon-show", "fa-eye", label, { src, title: title ?? "", sound });
+        a.classList.add("greymon-show-sound");
+        a.title = showSoundTooltip(sound);
+        const speaker = document.createElement("i");
+        speaker.className = "fa-solid fa-volume-high greymon-show-speaker";
+        speaker.setAttribute("inert", "");
+        a.append(document.createTextNode(" "), speaker);
+        return a;
       },
       onRender: attachControlListeners,
     },

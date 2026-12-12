@@ -2,7 +2,7 @@
 // when Foundry renders each tag, so they work in detached windows too) and the main-window
 // fallback listener.
 
-import { actionMessage, requestFor, shareImagePayload } from "./logic.js";
+import { actionMessage, requestFor, shareImagePayload, showSoundMessage } from "./logic.js";
 import { enqueueAudio, enqueueScene, enqueueSpeech, post, sendLog, setAmbience } from "./bot.js";
 import { clickLog, makeMissedLog, newTraceparent, sceneLog } from "./telemetry.js";
 import { notify } from "./feedback.js";
@@ -15,7 +15,7 @@ const label = (el) => el.textContent.trim().replace(/^[▶■]\s*/, "");
 /** Control class → what a click does. */
 const ACTIONS = {
   "greymon-goto": (el) => goTo(el.dataset, label(el), el),
-  "greymon-show": (el) => showImage(el.dataset, el),
+  "greymon-show": (el) => showImage(el.dataset, label(el), el),
   "greymon-clip": (el) => enqueueSpeech(() => callBot("clip", label(el), { path: el.dataset.path }, el)),
   "greymon-stop-speech": (el) => enqueueSpeech(() => callBot("stop", label(el) || "Stop", {}, el)),
   "greymon-play": (el) => enqueueAudio(() => callBot("play", label(el), { path: el.dataset.path }, el)),
@@ -135,11 +135,28 @@ async function activate(scene, text, traceparent) {
 
 // Core's "shareImage" socket event (the one "Show Players" sends; confirmed on V14, task T006).
 // Sent directly so the GM sees one message, not core's toast as well (task T050).
-async function showImage({ src, title }, el) {
+// With a sound (Slice 16): the image goes first, then the sound is queued exactly as a @Play click
+// (same queue, the folder picks the bot), and the GM gets one message for both.
+async function showImage({ src, title, sound }, text, el) {
   try {
     game.socket.emit("shareImage", shareImagePayload(src, title || null));
-    notify("info", "Shown to players", el);
   } catch (err) {
-    notify("error", `Could not show the image: ${err.message}`, el);
+    const also = sound ? "; the sound was not played" : "";
+    return notify("error", `Could not show the image: ${err.message}${also}`, el);
   }
+  if (!sound) return notify("info", "Shown to players", el);
+  return enqueueAudio(() => playWithImage(sound, text, el));
+}
+
+/** The sound of a show link: one bot call, one trace, one message that says the image was shown. */
+async function playWithImage(path, text, el) {
+  const token = await botToken(el);
+  if (!token) return notify("warn", showSoundMessage({ noToken: true }).text, el);
+  const { path: route, body } = requestFor("play", { path });
+  const traceparent = newTraceparent();
+  const result = await post(botUrl(), token, route, body, traceparent);
+  const message = showSoundMessage(actionMessage("play", text, result));
+  if (message.clearToken) clearToken();
+  notify(message.level, message.text, el);
+  logClick(clickLog("show", text, result, result.durationMs ?? 0, message), result, token, traceparent);
 }

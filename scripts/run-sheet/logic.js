@@ -6,6 +6,8 @@
 //   @GoTo[<scene name>|<mix>]{<label>}      switch scene, then crossfade ambience to the mix
 //   @GoTo[<scene name>|]{<label>}           switch scene, then fade ambience out
 //   @Show[<image URL>]{<label>}  or  @Show[<image URL>|<player title>]{<label>}   show an image
+//   @Show[<image URL>|<player title>|<vault path>]{<label>}   show an image, then play a sound
+//   @Show[<image URL>||<vault path>]{<label>}                 the same, with no player title
 //   @Play[<vault path>]{<label>}             play on the right bot (see below)
 //   @Stop[<role>]{<label>}                   fade a bot out (see below)
 //
@@ -14,8 +16,9 @@
 /** Matches a @GoTo tag. Groups: scene, mix (undefined = scene only, "" = silence), label. */
 export const GOTO_PATTERN = /@GoTo\[([^\]|]+)(?:\|([^\]|]*))?\]\{([^}]+)\}/g;
 
-/** Matches a @Show tag. Groups: image URL, optional player title, label. */
-export const SHOW_PATTERN = /@Show\[([^\]|]+)(?:\|([^\]]*))?\]\{([^}]+)\}/g;
+/** Matches a @Show tag. Groups: image URL, optional player title, optional sound (a vault path, as
+ * @Play takes), label. At most three fields: a player title can't hold "|" (Slice 16). */
+export const SHOW_PATTERN = /@Show\[([^\]|]+)(?:\|([^\]|]*)(?:\|([^\]|]*))?)?\]\{([^}]+)\}/g;
 
 const clean = (s) => (s ?? "").trim();
 
@@ -25,10 +28,22 @@ export function parseGoTo(match) {
   return { scene: clean(scene), mix: mix === undefined ? null : clean(mix), label: clean(label) };
 }
 
-/** Turn a SHOW_PATTERN match into { src, title (or null), label }. */
+/** Turn a SHOW_PATTERN match into { src, title (or null), sound (or null), label }. */
 export function parseShow(match) {
-  const [, src, title, label] = match;
-  return { src: clean(src), title: clean(title) || null, label: clean(label) };
+  const [, src, title, sound, label] = match;
+  return { src: clean(src), title: clean(title) || null, sound: clean(sound) || null, label: clean(label) };
+}
+
+/** The file name a sound path ends with, for the GM's tooltip ("Effects/Drone (Loop).ogg" gives
+ * "Drone (Loop).ogg"). */
+export function soundName(path) {
+  const parts = clean(path).split("/").filter(Boolean);
+  return parts.length ? parts[parts.length - 1] : "";
+}
+
+/** The tooltip on a show link that also plays a sound. */
+export function showSoundTooltip(path) {
+  return `Shows the image and plays ${soundName(path)}`;
 }
 
 /**
@@ -184,4 +199,29 @@ export function actionMessage(kind, label, result) {
 /** The GM message for an ambience call (after the scene switch). */
 export function ambienceMessage(label, result) {
   return actionMessage("ambience", label, result);
+}
+
+// ---- Slice 16: a show link with a sound -----------------------------------------------------------
+
+/** Text after a known prefix, so the combined message doesn't repeat "Not played". */
+const withoutPrefix = (text) => text.replace(/^Not played:\s*/, "");
+
+/**
+ * The one GM message for a show link with a sound, after the image was shown and the sound's call
+ * came back. sound is actionMessage("play", ...) for that call, or { noToken: true } when the GM
+ * gave no token. The image is always reported as shown; a sound problem keeps its level.
+ * @returns {{level:"info"|"warn"|"error", text:string, clearToken:boolean}}
+ */
+export function showSoundMessage(sound) {
+  if (sound.noToken) {
+    return { level: "warn", text: "Shown to players. Sound not played: no voice bot token.", clearToken: false };
+  }
+  if (sound.level === "info") {
+    return { level: "info", text: `Shown to players. ${sound.text}`, clearToken: false };
+  }
+  return {
+    level: sound.level,
+    text: `Shown to players. Sound not played: ${sentence(withoutPrefix(sound.text))}`,
+    clearToken: sound.clearToken,
+  };
 }
