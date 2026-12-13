@@ -5,9 +5,10 @@
 // detached window), and gives the control its own click listener.
 
 import {
-  CLIP_PATTERN, GOTO_PATTERN, PLAY_PATTERN, SHOW_PATTERN, STOP_PATTERN,
-  parseClip, parseGoTo, parsePlay, parseShow, parseStop, showSoundTooltip, soundName,
+  CLIP_PATTERN, GOTO_PATTERN, HIDE_PORTRAITS_PATTERN, PLAY_PATTERN, SHOW_PATTERN, STOP_PATTERN,
+  parseClip, parseGoTo, parseHidePortraits, parsePlay, parseShow, parseStop, showSoundTooltip, soundName,
 } from "./logic.js";
+import { portraitTooltip } from "./portraits.js";
 import { GIVE_PATTERN, giveTooltip, isUuid, parseGive } from "./give.js";
 import { FIRE_PATTERN, PUTOUT_PATTERN, parseFire, parsePutOut } from "./fire.js";
 import { RUMORS_PATTERN, RUMOR_PATTERN, parseRumor, parseRumors } from "./rumor.js";
@@ -26,6 +27,19 @@ function control(className, icon, label, data) {
 }
 
 const nothing = () => document.createElement("span");
+
+/** Slice 21: a clip or play control that shows portraits carries the names, a portrait icon after its
+ * label and a tooltip naming the actors. */
+function withPortraitMark(a, portraits) {
+  if (!portraits) return a;
+  a.dataset.portraits = portraits.join(",");
+  a.title = portraitTooltip(portraits);
+  const icon = document.createElement("i");
+  icon.className = "fa-solid fa-user greymon-portrait-mark";
+  icon.setAttribute("inert", "");
+  a.append(document.createTextNode(" "), icon);
+  return a;
+}
 
 /** The small stop-speech control. Icon only after a clip; with a label when written on its own. */
 function stopSpeech(label = "") {
@@ -73,11 +87,13 @@ export function registerEnrichers() {
       pattern: CLIP_PATTERN,
       enricher: async (match) => {
         if (!game.user?.isGM) return nothing();
-        const { path, label } = parseClip(match);
+        const tag = parseClip(match);
+        if (!tag) return null;                        // @Clip[|<names>] is not a form (Slice 21)
+        const { path, label, portraits } = tag;
         if (!path) return stopSpeech(label);
         const group = document.createElement("span");
         group.classList.add("greymon-clip-group");
-        group.append(control("greymon-clip", "fa-play", label, { path }), stopSpeech());
+        group.append(withPortraitMark(control("greymon-clip", "fa-play", label, { path }), portraits), stopSpeech());
         return group;
       },
       onRender: attachControlListeners,
@@ -88,8 +104,21 @@ export function registerEnrichers() {
       pattern: PLAY_PATTERN,
       enricher: async (match) => {
         if (!game.user?.isGM) return nothing();
-        const { path, label } = parsePlay(match);
-        return control("greymon-play", "fa-play", label, { path });
+        const { path, label, portraits } = parsePlay(match);
+        return withPortraitMark(control("greymon-play", "fa-play", label, { path }), portraits);
+      },
+      onRender: attachControlListeners,
+    },
+    {
+      // Hide Portraits: hide every portrait that is up, for everyone (Slice 21).
+      id: "greymon-hide-portraits",
+      pattern: HIDE_PORTRAITS_PATTERN,
+      enricher: async (match) => {
+        if (!game.user?.isGM) return nothing();
+        const { label } = parseHidePortraits(match);
+        const a = control("greymon-hide-portraits", "fa-eye-slash", label, {});
+        a.title = "Hide every shown portrait, for everyone";
+        return a;
       },
       onRender: attachControlListeners,
     },

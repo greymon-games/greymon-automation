@@ -31,6 +31,13 @@ Recorded lines, and playing and stopping sounds (also written by the vault sync)
 - `@Play[<vault path>]{label}` draws **▶ label**, which plays a file from the vault's `Assets/audio` on the bot its folder names: `Dialogue` or `Narration` on Greymon Voice, `Music` on Greymon Music (a folder under `Music` plays as a playlist, and the ambience dips until it ends), `SFX` on Greymon Effects (a file ending in "(Loop)" loops until the next effect), `Ambience` on Greymon Ambience.
 - `@Stop[<role>]{label}` draws **■ label**, which fades one bot out: `ambience`, `music`, `effects` or `dialogue` (cuts off the line), or `all` for all quiet.
 
+Portraits (from 1.12.0; also written by the vault sync). These use the optional module Portraits and NPC Dock (`ginzzzu-portraits`), which must be active in the world:
+
+- `@Clip[<vault path>|<name>, <name>]{label}` and `@Play[<vault path>|<name>]{label}` also show the portraits of the world actors named after the `|` (exact names, comma-separated), for everyone. The portraits appear at the click; the audio plays exactly as the same tag without names would. The control has a portrait icon after its label and a tooltip naming the actors. A blank field is no portraits.
+- A portrait already up stays up: a second click changes nothing. Portraits stay up after the audio ends; nothing hides them automatically.
+- `@HidePortraits[]{label}` (or `@HidePortraits{label}`) draws a Hide Portraits control that hides every portrait that is up, for everyone, including ones opened by hand in the portrait module.
+- The GM gets one message for the click, for example "Halt!: playing. Portraits: Tam Reed, Old Mona." A name that matches no world actor, or matches several (the first is shown), is named in the message; neither stops the audio or the other portraits. With the portrait module not active the audio still plays and the message says why no portrait showed. If the audio fails or there is no token, the portraits are still shown.
+
 Giving items (from 1.9.0; also written by the vault sync):
 
 - `@Give[<item>|<target>|<quantity>]{label}` draws a **gift link**, which copies an item into an actor's inventory. `<item>` is a UUID (`Item.<id>` for a world Item, `Compendium.<pack>.Item.<id>` for a compendium entry, as Foundry's own drag gives) or a name. A name is looked up in the world Items first, then in the Item compendiums (see the settings). `<target>` is `party` for the dnd5e primary party (a group actor), or an actor's name; with no target (`@Give[<item>]{label}`, or `@Give[<item>||<quantity>]{label}`) the GM picks one at click time: the party, other groups, or a player character. `<quantity>` is a whole number, 1 if left out.

@@ -242,7 +242,8 @@ describe("@Play (Slice 10)", () => {
   });
 
   it("keeps brackets in a file name out, and needs a path", () => {
-    expect(all("@Play[]{Nothing} @Play[a|b]{Pipe}")).toEqual([]);
+    // A second field is portrait names since Slice 21 (tests/portraits.test.js); a third never matches.
+    expect(all("@Play[]{Nothing} @Play[a|b|c]{Pipes}")).toEqual([]);
   });
 
   it("posts the path to /audio/play", () => {

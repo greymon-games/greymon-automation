@@ -40,8 +40,10 @@ export function snapshotRow(page, user, player, html) {
   return row;
 }
 
-export function buildSnapshot({ made, rules, journals, scenes }) {
-  return { made, player_rule: rules, journals, scenes };
+/** The snapshot. actors (Slice 21): every world actor's name, repeats kept, so the sync can check the
+ * Run Sheet's portrait names and find a shared name. */
+export function buildSnapshot({ made, rules, journals, scenes, actors }) {
+  return { made, player_rule: rules, journals, scenes, actors };
 }
 
 export function snapshotFileName(randomId) {
