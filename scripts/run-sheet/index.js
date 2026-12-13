@@ -5,6 +5,10 @@
 import { MODULE_ID, handleControlClick } from "./actions.js";
 import { registerEnrichers } from "./enrichers.js";
 import { ResetTokenMenu } from "./token.js";
+import { onRenderImagePopout } from "./video-popout.js";
+
+// A shown video plays from the start, once, with sound, on every client (see video-popout.js).
+Hooks.on("renderImagePopout", onRenderImagePopout);
 
 Hooks.once("init", () => {
   game.settings.register(MODULE_ID, "botUrl", {
