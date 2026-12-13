@@ -34,12 +34,14 @@ export function clickLog(kind, label, result, durationMs, message, extra = {}) {
 }
 
 /** The POST /log body for a scene switch (pure Foundry, no bot call). */
-export function sceneLog(label, ok, durationMs, error) {
+export function sceneLog(label, ok, durationMs, error, portraitsHidden) {
+  const attributes = { kind: "goto", label: String(label ?? "").slice(0, MAX_LABEL), durationMs: Math.round(durationMs) };
+  if (Number.isInteger(portraitsHidden)) attributes.portraitsHidden = portraitsHidden;   // Slice 22: the hide ran
   return {
     event: "scene",
     level: ok ? "info" : "error",
     message: ok ? `Scene switched: ${label}` : `Scene not switched: ${error}`,
-    attributes: { kind: "goto", label: String(label ?? "").slice(0, MAX_LABEL), durationMs: Math.round(durationMs) },
+    attributes,
   };
 }
 

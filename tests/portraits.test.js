@@ -5,7 +5,7 @@ import {
 } from "../scripts/run-sheet/logic.js";
 import {
   PORTRAIT_KEY, failedOutcome, hideMessage, hideOutcome, inactiveOutcome, parsePortraits, portraitAttributes,
-  portraitOutcome, portraitTooltip, withPortraits,
+  portraitOutcome, portraitTooltip, sceneHideMessage, withPortraits,
 } from "../scripts/run-sheet/portraits.js";
 import { clickLog } from "../scripts/run-sheet/telemetry.js";
 
@@ -177,6 +177,22 @@ describe("Hide Portraits", () => {
     expect(hideMessage(hideOutcome([]))).toEqual({ level: "info", text: "No portraits were shown." });
     expect(hideMessage({ inactive: true })).toEqual({ level: "warn", text: "Portraits and NPC Dock is not active." });
     expect(hideMessage({ error: "no permission" })).toEqual({ level: "error", text: "Portraits not hidden: no permission." });
+  });
+});
+
+describe("sceneHideMessage (Slice 22)", () => {
+  it("speaks only when portraits were hidden or the hide failed", () => {
+    expect(sceneHideMessage(hideOutcome([{ id: "a1", shown: true }, { id: "a2", shown: true }, { id: "a3", shown: false }])))
+      .toEqual({ level: "info", text: "Portraits hidden (2)." });
+    expect(sceneHideMessage({ ...hideOutcome([{ id: "a1", shown: true }]), hidden: 0, error: "no permission" }))
+      .toEqual({ level: "warn", text: "Scene switched; portraits not hidden: no permission." });
+  });
+
+  it("is silent when nothing was shown, the module is off, or the setting is off", () => {
+    expect(sceneHideMessage(hideOutcome([{ id: "a1", shown: false }]))).toBeNull();
+    expect(sceneHideMessage(hideOutcome([]))).toBeNull();
+    expect(sceneHideMessage({ inactive: true, hidden: 0, updates: [], error: null })).toBeNull();
+    expect(sceneHideMessage(undefined)).toBeNull();
   });
 });
 

@@ -84,6 +84,15 @@ export function registerGmToolSettings() {
     type: Boolean,
     default: true,
   });
+  game.settings.register(MODULE_ID, "hidePortraitsOnGoTo", {
+    name: "Hide portraits on scene links",
+    hint: "After a Run Sheet scene link switches the scene, hide every portrait shown with Portraits and NPC Dock, for everyone. Messages only when portraits were hidden or could not be.",
+    scope: "world",
+    config: true,
+    restricted: true,
+    type: Boolean,
+    default: true,
+  });
   game.settings.registerMenu(MODULE_ID, "restoreGmTools", {
     name: "GM tool macros",
     label: "Restore GM tool macros",

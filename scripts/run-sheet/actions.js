@@ -10,8 +10,8 @@ import { clearToken, getToken, storedToken } from "./token.js";
 import { giveItem } from "./give-action.js";
 import { lightFire, putOutAll, putOutFire } from "./fire-action.js";
 import { markUnheard, pickRumor, rollRumor } from "./rumor-action.js";
-import { portraitAttributes, withPortraits } from "./portraits.js";
-import { hidePortraits, showPortraits } from "./portrait-action.js";
+import { portraitAttributes, sceneHideMessage, withPortraits } from "./portraits.js";
+import { hideShownPortraits, hidePortraits, showPortraits } from "./portrait-action.js";
 
 export const MODULE_ID = "greymon-automation";
 
@@ -122,7 +122,7 @@ async function goTo({ scene: sceneName, mix }, text, el) {
   const scene = game.scenes.getName(sceneName);
   if (!scene) return notify("error", `Scene not found: ${sceneName}`, el);
   const traceparent = newTraceparent();         // the scene switch and its ambience: one trace
-  const switched = enqueueScene(() => activate(scene, text, traceparent));
+  const switched = enqueueScene(() => activate(scene, text, traceparent, el));
   switched.then(() => preloadNext(el), () => {});
   if (mix === undefined) return switched;
 
@@ -148,19 +148,30 @@ function preloadNext(el) {
 }
 
 /** Activate a scene and report how long it took to Greymon Voice's /log (when a token is stored:
- * a scene-only button never asks for one). A failed switch is still shown to the GM by Foundry. */
-async function activate(scene, text, traceparent) {
+ * a scene-only button never asks for one). A failed switch is still shown to the GM by Foundry.
+ * After a switch that worked, hide every shown portrait (Slice 22, setting "Hide portraits on scene
+ * links"), still on the scene queue so a second scene click hides after its own switch. The hide
+ * never throws, and it speaks only when it hid something or failed. */
+async function activate(scene, text, traceparent, el) {
   const started = performance.now();
   let error = null;
+  let hidden;
   try {
-    return await scene.activate();
+    const result = await scene.activate();
+    if (game.settings.get(MODULE_ID, "hidePortraitsOnGoTo")) {
+      const outcome = await hideShownPortraits();
+      if (!outcome.inactive) hidden = outcome.hidden;
+      const message = sceneHideMessage(outcome);
+      if (message) notify(message.level, message.text, el);
+    }
+    return result;
   } catch (err) {
     error = err;
     throw err;
   } finally {
     const token = storedToken();
     if (token) {
-      sendLog(botUrl(), token, sceneLog(text, !error, performance.now() - started, error?.message), traceparent);
+      sendLog(botUrl(), token, sceneLog(text, !error, performance.now() - started, error?.message, hidden), traceparent);
     }
   }
 }

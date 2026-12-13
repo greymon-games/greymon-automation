@@ -119,6 +119,15 @@ export function hideMessage(outcome) {
   return { level: "info", text: `Portraits hidden (${outcome.hidden}).` };
 }
 
+/** The GM message after a scene link's switch hid portraits (Slice 22), or null for none: the
+ * module off, nothing shown, or the setting off (no outcome) keep scene links as quiet as before. */
+export function sceneHideMessage(outcome) {
+  if (!outcome || outcome.inactive) return null;
+  if (outcome.error) return { level: "warn", text: `Scene switched; portraits not hidden: ${sentence(outcome.error)}` };
+  if (!outcome.hidden) return null;
+  return { level: "info", text: `Portraits hidden (${outcome.hidden}).` };
+}
+
 /** The click record's portrait attributes for /log (Slice 8): names asked, counts shown and missing. */
 export function portraitAttributes(names, outcome) {
   return {

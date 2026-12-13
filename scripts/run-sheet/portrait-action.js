@@ -30,22 +30,24 @@ export async function showPortraits(names) {
   }
 }
 
+/** Hide every shown portrait (Slice 21's Hide Portraits, and Slice 22's scene links). Never throws:
+ * the outcome says inactive, how many were hidden, or the error. */
+export async function hideShownPortraits() {
+  if (!active()) return { inactive: true, hidden: 0, updates: [], error: null };
+  const outcome = hideOutcome(game.actors.contents.map((a) => ({ id: a.id, shown: shown(a) })));
+  if (!outcome.updates.length) return outcome;
+  try {
+    await Actor.implementation.updateDocuments(outcome.updates);
+    return outcome;
+  } catch (err) {
+    console.error("greymon-automation | portraits not hidden", err);
+    return { ...outcome, hidden: 0, error: String(err?.message ?? err) };
+  }
+}
+
 /** Hide Portraits: hide every shown portrait, then one message in the clicked control's window. */
 export async function hidePortraits(label, el) {
-  let outcome;
-  if (!active()) {
-    outcome = { inactive: true, hidden: 0 };
-  } else {
-    outcome = hideOutcome(game.actors.contents.map((a) => ({ id: a.id, shown: shown(a) })));
-    if (outcome.updates.length) {
-      try {
-        await Actor.implementation.updateDocuments(outcome.updates);
-      } catch (err) {
-        console.error("greymon-automation | portraits not hidden", err);
-        outcome = { ...outcome, hidden: 0, error: String(err?.message ?? err) };
-      }
-    }
-  }
+  const outcome = await hideShownPortraits();
   const message = hideMessage(outcome);
   notify(message.level, message.text, el);
   const token = storedToken();
