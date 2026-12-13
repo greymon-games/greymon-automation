@@ -1,5 +1,5 @@
 // Run Sheet controls for synced vault pages: @GoTo (scene and ambience mix), @Show (show
-// an image to players), @Clip, @Play, @Stop, @Give (give an item, Slice 18), @Fire and @PutOut (scene fires, Slice 19). GM only. No campaign values live here: scene names, sounds and image
+// an image to players), @Clip, @Play, @Stop, @Give (give an item, Slice 18), @Fire and @PutOut (scene fires, Slice 19), @Rumors and @Rumor (rumor tables, Slice 20). GM only. No campaign values live here: scene names, sounds and image
 // URLs come from the synced page; the bot address is a world setting.
 
 import { MODULE_ID, handleControlClick } from "./actions.js";
@@ -46,6 +46,8 @@ Hooks.once("init", () => {
     ["fireTileTemplate", "Fire tile template", "UUID of the tile a fire link copies for its flames (Slice 19), for example Scene.<id>.Tile.<id>. Scaled to one grid square."],
     ["fireLightTemplate", "Fire light template", "UUID of the light a fire link copies, with its settings unchanged, for example Scene.<id>.AmbientLight.<id>."],
     ["smokeTileTemplate", "Smoke tile template", "UUID of the tile a fire link copies for smoke, at its own size; light smoke at opacity 0.5, heavy at 0.9."],
+    ["rumorJournal", "Rumor journal", "Journal whose page receives the rumors the party hears from Run Sheet rumor tables (Slice 20), for example the party's shared journal. Blank: rumors are not written to a journal."],
+    ["rumorPage", "Rumor page", "Page in the rumor journal; each rumor told is added at the end of its last list."],
     ["fireSound", "Fire sound", "Vault path of the sound the Effects bot plays when the first fire on a scene is lit (as @Play takes it). The bot stops when the last fire is put out. Blank: fires are silent."],
   ]) {
     game.settings.register(MODULE_ID, key, { name, hint, scope: "world", config: true, restricted: true, type: String, default: "" });

@@ -9,6 +9,7 @@ import { notify } from "./feedback.js";
 import { clearToken, getToken, storedToken } from "./token.js";
 import { giveItem } from "./give-action.js";
 import { lightFire, putOutAll, putOutFire } from "./fire-action.js";
+import { markUnheard, pickRumor, rollRumor } from "./rumor-action.js";
 
 export const MODULE_ID = "greymon-automation";
 
@@ -26,6 +27,9 @@ const ACTIONS = {
   "greymon-fire": (el) => lightFire(el.dataset, label(el), el),
   "greymon-fire-out": (el) => putOutFire(el.dataset, label(el), el),
   "greymon-putout": (el) => putOutAll(el.dataset, label(el), el),
+  "greymon-rumors-roll": (el) => rollRumor(el),
+  "greymon-rumor": (el) => pickRumor(el),
+  "greymon-rumor-unheard": (el) => markUnheard(el),
 };
 
 const CONTROLS = Object.keys(ACTIONS).map((c) => `.${c}`).join(", ");

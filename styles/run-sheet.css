@@ -9,7 +9,10 @@
 .greymon-give,
 .greymon-fire,
 .greymon-fire-out,
-.greymon-putout {
+.greymon-putout,
+.greymon-rumors-roll,
+.greymon-rumor,
+.greymon-rumor-unheard {
   display: inline-block;
   padding: 0 0.4em;
   border: 1px solid var(--color-border-dark, #555);
@@ -28,7 +31,10 @@
 .greymon-give:hover,
 .greymon-fire:hover,
 .greymon-fire-out:hover,
-.greymon-putout:hover {
+.greymon-putout:hover,
+.greymon-rumors-roll:hover,
+.greymon-rumor:hover,
+.greymon-rumor-unheard:hover {
   background: rgba(0, 0, 0, 0.18);
 }
 
@@ -182,4 +188,37 @@ aside.greymon-options p {
 
 .greymon-putout {
   border-style: dotted;
+}
+
+/* Slice 20: rumor tables. 🎲 rolls, 🗣 tells one behind a roll; a heard row is dimmed and ticked,
+   and only a heard row shows the ✕ that marks it unheard. */
+aside.greymon-rumors {
+  margin: 0.75em 0;
+}
+
+.greymon-rumors-group,
+.greymon-rumor-group {
+  white-space: nowrap;
+}
+
+.greymon-rumors-group .greymon-stop-speech,
+.greymon-rumor-group .greymon-rumor-unheard {
+  margin-left: 0.2em;
+  padding: 0 0.3em;
+}
+
+.greymon-rumor-unheard {
+  display: none;
+}
+
+tr.greymon-rumor-heard .greymon-rumor-unheard {
+  display: inline-block;
+}
+
+tr.greymon-rumor-heard td {
+  opacity: 0.55;
+}
+
+tr.greymon-rumor-heard td:first-child::after {
+  content: " \2713";
 }
