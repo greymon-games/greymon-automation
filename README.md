@@ -37,7 +37,7 @@ Giving items (from 1.9.0; also written by the vault sync):
 - The item is always copied: a world Item stays in the Items sidebar, and a compendium entry keeps its compendium source. A consumable the target already holds from the same source (same name, not inside a container) has its quantity raised, as dnd5e does when one is dropped on a sheet; anything else is a new copy with that quantity. A container comes with its contents. Spells, features and other items without a quantity are refused.
 - The GM gets one message, for example "Given: Potion of Healing ×2 to The Party (now 4)", and players see "The Party receives Potion of Healing ×2." in chat. A name that matches several items, an unknown target, or no primary party gives nothing and says why. A double click gives once.
 
-Scene fires (from 1.9.1; also written by the vault sync, which puts the note's `foundry_scene` first):
+Scene fires (from 1.10.0; also written by the vault sync, which puts the note's `foundry_scene` first):
 
 - `@Fire[<scene>|<column>,<row>]{label}` draws **🔥 label ✕**. 🔥 lights a fire on that grid square of the scene: a copy of the *Fire tile template* scaled to one square, and a copy of the *Fire light template* with its light settings unchanged, both centred on the square and shown to everyone at once. ✕ puts that fire out (its tile, light and smoke are deleted). Squares are counted from 1 at the top-left square of the map, not the scene's padding; the *Copy Grid Square* GM tool copies a clicked square. Square grids only.
 - A third field adds smoke: `@Fire[<scene>|<column>,<row>|light]{label}` or `|heavy` puts the *Smoke tile template* at its own size, centred on the fire and above it, at opacity 0.5 or 0.9. Blank or `none` is no smoke.
@@ -100,7 +100,7 @@ Sheet scene button (`@GoTo`) switches the scene, the next scenes of the page hol
 preloaded the same way, with a message only when something is wrong; the world setting *Preload next
 scenes after a scene button* turns this off.
 
-**Copy Grid Square** (from 1.9.1). Run it, then click a square on the map: it copies `<column>,<row>`
+**Copy Grid Square** (from 1.10.0). Run it, then click a square on the map: it copies `<column>,<row>`
 for a fire link (the same count the fire links use) and shows it. Escape or a right click cancels.
 
 **Hand edits.** When a GM loads the world, the module compares each tool's macro with its stub. If one
