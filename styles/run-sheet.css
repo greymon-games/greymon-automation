@@ -6,7 +6,10 @@
 .greymon-stop-speech,
 .greymon-audio-stop,
 .greymon-play,
-.greymon-give {
+.greymon-give,
+.greymon-fire,
+.greymon-fire-out,
+.greymon-putout {
   display: inline-block;
   padding: 0 0.4em;
   border: 1px solid var(--color-border-dark, #555);
@@ -22,7 +25,10 @@
 .greymon-stop-speech:hover,
 .greymon-audio-stop:hover,
 .greymon-play:hover,
-.greymon-give:hover {
+.greymon-give:hover,
+.greymon-fire:hover,
+.greymon-fire-out:hover,
+.greymon-putout:hover {
   background: rgba(0, 0, 0, 0.18);
 }
 
@@ -162,4 +168,18 @@ aside.greymon-options p {
 .greymon-show-speaker {
   font-size: 0.85em;
   opacity: 0.8;
+}
+
+/* Slice 19: 🔥 label ✕ lights and puts out a fire; put out all is dotted like a stop. */
+.greymon-fire-group {
+  white-space: nowrap;
+}
+
+.greymon-fire-group .greymon-fire-out {
+  margin-left: 0.2em;
+  padding: 0 0.3em;
+}
+
+.greymon-putout {
+  border-style: dotted;
 }

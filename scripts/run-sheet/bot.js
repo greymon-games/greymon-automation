@@ -72,3 +72,6 @@ export const enqueueSpeech = makeQueue();
 /** Ambience, sound and music calls, in order, so rapid clicks play in order and the last scene's
  * mix wins. Independent of speech, so stopping speech never waits behind them. */
 export const enqueueAudio = makeQueue();
+
+/** Fire clicks (Slice 19), in order, so a second quick click on a fire finds the first one burning. */
+export const enqueueFire = makeQueue();

@@ -8,6 +8,7 @@ import { clickLog, makeMissedLog, newTraceparent, sceneLog } from "./telemetry.j
 import { notify } from "./feedback.js";
 import { clearToken, getToken, storedToken } from "./token.js";
 import { giveItem } from "./give-action.js";
+import { lightFire, putOutAll, putOutFire } from "./fire-action.js";
 
 export const MODULE_ID = "greymon-automation";
 
@@ -22,6 +23,9 @@ const ACTIONS = {
   "greymon-play": (el) => enqueueAudio(() => callBot("play", label(el), { path: el.dataset.path }, el)),
   "greymon-audio-stop": (el) => enqueueAudio(() => callBot("audio-stop", label(el), { role: el.dataset.role }, el)),
   "greymon-give": (el) => giveItem(el.dataset, label(el), el),
+  "greymon-fire": (el) => lightFire(el.dataset, label(el), el),
+  "greymon-fire-out": (el) => putOutFire(el.dataset, label(el), el),
+  "greymon-putout": (el) => putOutAll(el.dataset, label(el), el),
 };
 
 const CONTROLS = Object.keys(ACTIONS).map((c) => `.${c}`).join(", ");

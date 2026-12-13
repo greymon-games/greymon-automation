@@ -194,9 +194,11 @@ describe("registry at release 1.3.0", () => {
     ["audit-token-display", "Audit Token Display", "Lk2Fos5G789CUbTd"],
     ["player-battle-countdown", "Player Battle Countdown", "nCW9QPKWcn2xiAxI"],
     ["find-my-token", "Find my token", "fqiugsfvfqTOLE3M"],
+    // Slice 19 (1.9.1): a new macro, created by Restore.
+    ["copy-grid-square", "Copy Grid Square", "FtzOA0fOE1YDhA8O"],
   ];
-  it("has exactly the 11 GM tools with their names and macro IDs", () => {
-    expect(GM_TOOLS).toHaveLength(11);
+  it("has exactly the 12 GM tools with their names and macro IDs", () => {
+    expect(GM_TOOLS).toHaveLength(12);
     const actual = GM_TOOLS.map((e) => [e.tool, e.name, e.macroId]);
     expect(actual).toEqual(expect.arrayContaining(expected));
   });
@@ -207,7 +209,7 @@ describe("registry at release 1.3.0", () => {
       } else {
         expect(e).toMatchObject({ gmOnly: true, folder: "GM", ownership: { default: OWNERSHIP.NONE } });
       }
-      expect(e.firstVersion).toBe("1.3.0");
+      expect(e.firstVersion).toBe(e.tool === "copy-grid-square" ? "1.9.1" : "1.3.0");
     }
   });
 });
