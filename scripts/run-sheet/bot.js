@@ -75,3 +75,6 @@ export const enqueueAudio = makeQueue();
 
 /** Fire clicks (Slice 19), in order, so a second quick click on a fire finds the first one burning. */
 export const enqueueFire = makeQueue();
+
+/** Rumor clicks (Slice 20), in order, so the heard record is written before the next click decides. */
+export const enqueueRumor = makeQueue();

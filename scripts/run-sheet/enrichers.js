@@ -6,10 +6,12 @@
 
 import {
   CLIP_PATTERN, GOTO_PATTERN, PLAY_PATTERN, SHOW_PATTERN, STOP_PATTERN,
-  parseClip, parseGoTo, parsePlay, parseShow, parseStop, showSoundTooltip,
+  parseClip, parseGoTo, parsePlay, parseShow, parseStop, showSoundTooltip, soundName,
 } from "./logic.js";
 import { GIVE_PATTERN, giveTooltip, isUuid, parseGive } from "./give.js";
 import { FIRE_PATTERN, PUTOUT_PATTERN, parseFire, parsePutOut } from "./fire.js";
+import { RUMORS_PATTERN, RUMOR_PATTERN, parseRumor, parseRumors } from "./rumor.js";
+import { markHeardRow } from "./rumor-action.js";
 import { attachControlListeners } from "./actions.js";
 
 function control(className, icon, label, data) {
@@ -157,6 +159,45 @@ export function registerEnrichers() {
         return a;
       },
       onRender: attachControlListeners,
+    },
+    {
+      // 🎲 label ■ : roll for a rumor at this place, then stop speech (Slice 20).
+      id: "greymon-rumors",
+      pattern: RUMORS_PATTERN,
+      enricher: async (match) => {
+        if (!game.user?.isGM) return nothing();
+        const { place, when, label } = parseRumors(match);
+        const roll = control("greymon-rumors-roll", "fa-dice", label, { place, when });
+        roll.title = `Roll for a rumor: ${place}`;
+        const group = document.createElement("span");
+        group.classList.add("greymon-rumors-group");
+        group.append(roll, stopSpeech());
+        return group;
+      },
+      onRender: attachControlListeners,
+    },
+    {
+      // 🗣 label ✕ : tell this rumor behind a roll; ✕ (heard rows only) marks it unheard (Slice 20).
+      id: "greymon-rumor",
+      pattern: RUMOR_PATTERN,
+      enricher: async (match) => {
+        if (!game.user?.isGM) return nothing();
+        const { number, path, label } = parseRumor(match);
+        const tell = control("greymon-rumor", "fa-comment", label, { number: String(number), path });
+        tell.title = `Tell rumor ${number}: plays ${soundName(path)}`;
+        const unheard = control("greymon-rumor-unheard", "fa-xmark", "", { number: String(number) });
+        unheard.lastChild.remove();
+        unheard.title = "Mark unheard";
+        const group = document.createElement("span");
+        group.classList.add("greymon-rumor-group");
+        group.append(tell, unheard);
+        return group;
+      },
+      onRender: (el) => {
+        attachControlListeners(el);
+        const tell = el.matches?.(".greymon-rumor") ? el : el.querySelector?.(".greymon-rumor");
+        if (tell) markHeardRow(tell);
+      },
     },
   );
 }

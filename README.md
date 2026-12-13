@@ -46,6 +46,14 @@ Scene fires (from 1.10.0; also written by the vault sync, which puts the note's 
 - The first fire lit on a scene plays the *Fire sound* on the Effects bot (a file ending in "(Loop)" loops); the last one put out stops the Effects bot. A sound problem never stops a fire: the message says why it wasn't played.
 - A fire link acts only when its scene is the active scene ("Not on <scene>" otherwise). Lighting a fire that burns says "Already burning", putting out one that doesn't says "Not burning", and two quick clicks place one fire.
 
+Rumor tables (from 1.11.0; written by the vault sync from a rumors callout in a scene note):
+
+- `@Rumors[<place>|<date heard>]{label}` draws **🎲 label ■** above a table of rumors (#, Rumor, Teller, Journal, and GM notes when the vault has them); each row ends with `@Rumor[<n>|<vault path>]{label}`, drawn **🗣 label**.
+- 🎲 rolls one die with as many faces as the table has rumors, as a public roll every player sees (Dice So Nice animates it; a table size Dice So Nice has no die for rolls the next larger die and rerolls results above the table size). When the dice settle, rumor *n* is told: its Journal text goes to chat for everyone with the teller as speaker, it is added at the end of the last list on the *Rumor page* (teller, place and date heard in brackets), its recording plays through Greymon Voice exactly as a `@Clip` (■ stops it), and the row is marked heard (dimmed, ✓). A roll that lands on a rumor already heard here posts "Nothing new was learned." and nothing else.
+- 🗣 tells that rumor behind the same public roll, whose result is ignored, so the players can't tell a pick from a roll. A heard rumor picked again is posted and played again but not added to the journal twice.
+- A heard row shows ✕, which marks it unheard (for a mistaken click; remove the journal line by hand). The heard record is a flag on the scene's page, per place; it is not part of the page text, so the vault sync's edit guard ignores it.
+- Each step goes ahead when another fails: with Greymon Voice down the rumor is still posted, and the GM's message says what wasn't done. Two quick clicks run in order.
+
 Speech clicks and audio clicks (ambience, play, stop) are queued separately, so stopping speech never waits behind a scene switch. Scene switches from `@GoTo` have a queue of their own: they run one at a time, and a switch that a later click replaced before it started is skipped, so after quick clicks the last scene clicked is the one left active, with its mix.
 
 Each click is one trace (Greymon Automation 1.5.0): the module sends a W3C `traceparent` header with the click's call, so Greymon Voice and the bot that plays the sound continue the same trace in its telemetry. After the call the module reports what the GM was told and how long it took to Greymon Voice's `POST /log`, in that trace; scene switches are reported too. A click made while Greymon Voice was down is kept (the last 20) and reported once it answers again. Reporting never delays a click and never shows a message. Nothing is reported when no token is stored.
@@ -59,9 +67,10 @@ The controls also work in a detached journal window ("Detach Window"). From 1.7.
 - *Compendiums for give links by name* (world, GM only, default blank). Item compendium ids, comma-separated (for example `world.loot, dnd5e.equipment24`), searched in that order when a gift link names an item that is not a world Item; the first one holding the name wins. Blank searches every Item compendium and refuses a name found in two of them (use a UUID or this setting).
 - *Fire tile template*, *Fire light template* and *Smoke tile template* (world, GM only, default blank). The UUIDs (for example `Scene.<id>.Tile.<id>` and `Scene.<id>.AmbientLight.<id>`; right-click a document's ID button to copy one) of a tile and a light on any scene, copied by every fire link. Changing the template changes later fires, not burning ones. A fire with smoke needs the smoke template; one without doesn't.
 - *Fire sound* (world, GM only, default blank). The vault path (as `@Play` takes) the Effects bot plays when the first fire on a scene is lit. Blank: fires are silent.
+- *Rumor journal* and *Rumor page* (world, GM only, default blank). The journal and page that receive the rumors the party hears from rumor tables, for example the party's shared journal and its news page. Blank: rumors are told but not written to a journal.
 - *Reset voice bot token*. The bot's API token is asked for on the first scene button click and kept in that browser's local storage only. It is never stored in the world or in this module. The token is also cleared automatically if the bot rejects it.
 
-The module holds no campaign values: scene names, sounds, image URLs and items come from the synced pages, and the fire templates and sound from world settings.
+The module holds no campaign values: scene names, sounds, image URLs and items come from the synced pages, the fire templates and sound, and the rumor journal and page, from world settings.
 
 ## Sound Search (GM only)
 
