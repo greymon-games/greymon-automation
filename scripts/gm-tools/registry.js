@@ -21,6 +21,7 @@ export const GM_TOOLS = Object.freeze([
   { tool: "player-battle-countdown", name: "Player Battle Countdown", macroId: "nCW9QPKWcn2xiAxI", ...GM },
   { tool: "vault-journal-snapshot", name: "Vault Journal Snapshot", macroId: "chStH3LsroCKN8Qg", ...GM },
   { tool: "vault-journal-sync", name: "Vault Journal Sync", macroId: "GAldGY9d1WhVqH7V", ...GM },
+  { tool: "copy-grid-square", name: "Copy Grid Square", macroId: "FtzOA0fOE1YDhA8O", ...GM, firstVersion: "1.9.1" },
   { tool: "find-my-token", name: "Find my token", macroId: "fqiugsfvfqTOLE3M", gmOnly: false, folder: "Party", ownership: { default: OWNERSHIP.OBSERVER }, firstVersion: "1.3.0" },
 ]);
 

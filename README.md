@@ -37,6 +37,15 @@ Giving items (from 1.9.0; also written by the vault sync):
 - The item is always copied: a world Item stays in the Items sidebar, and a compendium entry keeps its compendium source. A consumable the target already holds from the same source (same name, not inside a container) has its quantity raised, as dnd5e does when one is dropped on a sheet; anything else is a new copy with that quantity. A container comes with its contents. Spells, features and other items without a quantity are refused.
 - The GM gets one message, for example "Given: Potion of Healing ×2 to The Party (now 4)", and players see "The Party receives Potion of Healing ×2." in chat. A name that matches several items, an unknown target, or no primary party gives nothing and says why. A double click gives once.
 
+Scene fires (from 1.9.1; also written by the vault sync, which puts the note's `foundry_scene` first):
+
+- `@Fire[<scene>|<column>,<row>]{label}` draws **🔥 label ✕**. 🔥 lights a fire on that grid square of the scene: a copy of the *Fire tile template* scaled to one square, and a copy of the *Fire light template* with its light settings unchanged, both centred on the square and shown to everyone at once. ✕ puts that fire out (its tile, light and smoke are deleted). Squares are counted from 1 at the top-left square of the map, not the scene's padding; the *Copy Grid Square* GM tool copies a clicked square. Square grids only.
+- A third field adds smoke: `@Fire[<scene>|<column>,<row>|light]{label}` or `|heavy` puts the *Smoke tile template* at its own size, centred on the fire and above it, at opacity 0.5 or 0.9. Blank or `none` is no smoke.
+- A fourth field places the fire on a scene level by name (`|heavy|Catwalk`, or `||Catwalk` with no smoke), at the level's bottom, or at an elevation in feet (`||10`) on the level that holds it. Without it the fire is on the scene's initial level.
+- `@PutOut[<scene>]{label}` puts out every fire these links placed on the scene. Tiles and lights placed by hand are never touched: fires are known by a module flag, not by name.
+- The first fire lit on a scene plays the *Fire sound* on the Effects bot (a file ending in "(Loop)" loops); the last one put out stops the Effects bot. A sound problem never stops a fire: the message says why it wasn't played.
+- A fire link acts only when its scene is the active scene ("Not on <scene>" otherwise). Lighting a fire that burns says "Already burning", putting out one that doesn't says "Not burning", and two quick clicks place one fire.
+
 Speech clicks and audio clicks (ambience, play, stop) are queued separately, so stopping speech never waits behind a scene switch. Scene switches from `@GoTo` have a queue of their own: they run one at a time, and a switch that a later click replaced before it started is skipped, so after quick clicks the last scene clicked is the one left active, with its mix.
 
 Each click is one trace (Greymon Automation 1.5.0): the module sends a W3C `traceparent` header with the click's call, so Greymon Voice and the bot that plays the sound continue the same trace in its telemetry. After the call the module reports what the GM was told and how long it took to Greymon Voice's `POST /log`, in that trace; scene switches are reported too. A click made while Greymon Voice was down is kept (the last 20) and reported once it answers again. Reporting never delays a click and never shows a message. Nothing is reported when no token is stored.
@@ -48,9 +57,11 @@ The controls also work in a detached journal window ("Detach Window"). From 1.7.
 - *Voice bot address* (world, GM only, default `http://127.0.0.1:8765`). Scene buttons call it from the GM's browser, so they work only on the computer running the bot.
 - *Announce given items in chat* (world, GM only, default on). A gift link posts "<who> receives <item>." for everyone.
 - *Compendiums for give links by name* (world, GM only, default blank). Item compendium ids, comma-separated (for example `world.loot, dnd5e.equipment24`), searched in that order when a gift link names an item that is not a world Item; the first one holding the name wins. Blank searches every Item compendium and refuses a name found in two of them (use a UUID or this setting).
+- *Fire tile template*, *Fire light template* and *Smoke tile template* (world, GM only, default blank). The UUIDs (for example `Scene.<id>.Tile.<id>` and `Scene.<id>.AmbientLight.<id>`; right-click a document's ID button to copy one) of a tile and a light on any scene, copied by every fire link. Changing the template changes later fires, not burning ones. A fire with smoke needs the smoke template; one without doesn't.
+- *Fire sound* (world, GM only, default blank). The vault path (as `@Play` takes) the Effects bot plays when the first fire on a scene is lit. Blank: fires are silent.
 - *Reset voice bot token*. The bot's API token is asked for on the first scene button click and kept in that browser's local storage only. It is never stored in the world or in this module. The token is also cleared automatically if the bot rejects it.
 
-The module holds no campaign values: scene names, sounds, image URLs and items come from the synced pages.
+The module holds no campaign values: scene names, sounds, image URLs and items come from the synced pages, and the fire templates and sound from world settings.
 
 ## Sound Search (GM only)
 
@@ -88,6 +99,9 @@ uses that page's options, and `execute({ scenes: [...] })` preloads the scenes n
 Sheet scene button (`@GoTo`) switches the scene, the next scenes of the page holding the button are
 preloaded the same way, with a message only when something is wrong; the world setting *Preload next
 scenes after a scene button* turns this off.
+
+**Copy Grid Square** (from 1.9.1). Run it, then click a square on the map: it copies `<column>,<row>`
+for a fire link (the same count the fire links use) and shows it. Escape or a right click cancels.
 
 **Hand edits.** When a GM loads the world, the module compares each tool's macro with its stub. If one
 was changed or deleted, the GM sees a notice naming it, and nothing is changed. *Configure Settings,

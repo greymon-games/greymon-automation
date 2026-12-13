@@ -9,6 +9,7 @@ import {
   parseClip, parseGoTo, parsePlay, parseShow, parseStop, showSoundTooltip,
 } from "./logic.js";
 import { GIVE_PATTERN, giveTooltip, isUuid, parseGive } from "./give.js";
+import { FIRE_PATTERN, PUTOUT_PATTERN, parseFire, parsePutOut } from "./fire.js";
 import { attachControlListeners } from "./actions.js";
 
 function control(className, icon, label, data) {
@@ -117,6 +118,42 @@ export function registerEnrichers() {
           try { name = fromUuidSync(give.item, { strict: false })?.name ?? null; } catch { name = null; }
         }
         a.title = giveTooltip(give, name);
+        return a;
+      },
+      onRender: attachControlListeners,
+    },
+    {
+      // 🔥 label ✕ : light a fire on a grid square, or put it out (Slice 19).
+      id: "greymon-fire",
+      pattern: FIRE_PATTERN,
+      enricher: async (match) => {
+        if (!game.user?.isGM) return nothing();
+        const fire = parseFire(match);
+        const data = {
+          scene: fire.scene, square: fire.squareText, smoke: fire.smokeText,
+          place: match[4]?.trim() ?? "", label: fire.label,
+        };
+        const light = control("greymon-fire", "fa-fire", fire.label, data);
+        light.title = `Light ${fire.label} on square ${fire.squareText}`;
+        const out = control("greymon-fire-out", "fa-xmark", "", data);
+        out.lastChild.remove();
+        out.title = `Put out ${fire.label}`;
+        const group = document.createElement("span");
+        group.classList.add("greymon-fire-group");
+        group.append(light, out);
+        return group;
+      },
+      onRender: attachControlListeners,
+    },
+    {
+      // ✕ label : put out every fire on the scene (Slice 19).
+      id: "greymon-putout",
+      pattern: PUTOUT_PATTERN,
+      enricher: async (match) => {
+        if (!game.user?.isGM) return nothing();
+        const { scene, label } = parsePutOut(match);
+        const a = control("greymon-putout", "fa-fire-extinguisher", label, { scene, label });
+        a.title = `Put out every fire on ${scene}`;
         return a;
       },
       onRender: attachControlListeners,
