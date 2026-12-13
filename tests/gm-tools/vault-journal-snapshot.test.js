@@ -52,10 +52,13 @@ describe("snapshotRow", () => {
 });
 
 describe("buildSnapshot", () => {
-  it("has exactly the keys of the Slice 4 snapshot contract", () => {
-    const snap = buildSnapshot({ made: "2026-12-01T18:02:11.000Z", rules: ["*'s Journal"], journals: [], scenes: ["Mill"] });
-    expect(Object.keys(snap)).toEqual(["made", "player_rule", "journals", "scenes"]);
+  it("has exactly the keys of the snapshot contract (Slice 4, actors from Slice 21)", () => {
+    const snap = buildSnapshot({
+      made: "2026-12-01T18:02:11.000Z", rules: ["*'s Journal"], journals: [], scenes: ["Mill"], actors: ["Tam", "Tam"],
+    });
+    expect(Object.keys(snap)).toEqual(["made", "player_rule", "journals", "scenes", "actors"]);
     expect(snap.player_rule).toEqual(["*'s Journal"]);
+    expect(snap.actors).toEqual(["Tam", "Tam"]);
   });
 });
 

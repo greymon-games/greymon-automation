@@ -35,7 +35,8 @@ export default async function vaultJournalSnapshot() {
     journals.push(entry);
   }
 
-  const snap = buildSnapshot({ made: new Date().toISOString(), rules, journals, scenes: game.scenes.contents.map((s) => s.name) });
+  const snap = buildSnapshot({ made: new Date().toISOString(), rules, journals, scenes: game.scenes.contents.map((s) => s.name),
+    actors: game.actors.contents.map((a) => a.name) });
   const name = snapshotFileName(foundry.utils.randomID(16));
   const FP = foundry.applications?.apps?.FilePicker?.implementation ?? FilePicker;
   const res = await FP.upload("forgevtt", folder, new File([JSON.stringify(snap)], name, { type: "application/json" }), {}, { notify: false });

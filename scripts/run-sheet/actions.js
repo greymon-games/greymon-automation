@@ -10,6 +10,8 @@ import { clearToken, getToken, storedToken } from "./token.js";
 import { giveItem } from "./give-action.js";
 import { lightFire, putOutAll, putOutFire } from "./fire-action.js";
 import { markUnheard, pickRumor, rollRumor } from "./rumor-action.js";
+import { portraitAttributes, withPortraits } from "./portraits.js";
+import { hidePortraits, showPortraits } from "./portrait-action.js";
 
 export const MODULE_ID = "greymon-automation";
 
@@ -19,9 +21,10 @@ const label = (el) => el.textContent.trim().replace(/^[▶■]\s*/, "");
 const ACTIONS = {
   "greymon-goto": (el) => goTo(el.dataset, label(el), el),
   "greymon-show": (el) => showImage(el.dataset, label(el), el),
-  "greymon-clip": (el) => enqueueSpeech(() => callBot("clip", label(el), { path: el.dataset.path }, el)),
+  "greymon-clip": (el) => playWithPortraits("clip", enqueueSpeech, el),
   "greymon-stop-speech": (el) => enqueueSpeech(() => callBot("stop", label(el) || "Stop", {}, el)),
-  "greymon-play": (el) => enqueueAudio(() => callBot("play", label(el), { path: el.dataset.path }, el)),
+  "greymon-play": (el) => playWithPortraits("play", enqueueAudio, el),
+  "greymon-hide-portraits": (el) => hidePortraits(label(el), el),
   "greymon-audio-stop": (el) => enqueueAudio(() => callBot("audio-stop", label(el), { role: el.dataset.role }, el)),
   "greymon-give": (el) => giveItem(el.dataset, label(el), el),
   "greymon-fire": (el) => lightFire(el.dataset, label(el), el),
@@ -67,11 +70,16 @@ const botUrl = () => game.settings.get(MODULE_ID, "botUrl");
 /** Clicks made while Greymon Voice was down, sent once it answers again (Slice 8). */
 const missed = makeMissedLog();
 
-function report(kind, text, result, token, traceparent, el) {
-  const message = actionMessage(kind, text, result);
+function report(kind, text, result, token, traceparent, el, portraits) {
+  let message = actionMessage(kind, text, result);
+  let extra = {};
+  if (portraits) {
+    message = withPortraits(message, portraits.outcome, portraits.names);
+    extra = portraitAttributes(portraits.names, portraits.outcome);
+  }
   if (message.clearToken) clearToken();
   notify(message.level, message.text, el);
-  logClick(clickLog(kind, text, result, result.durationMs ?? 0, message), result, token, traceparent);
+  logClick(clickLog(kind, text, result, result.durationMs ?? 0, message, extra), result, token, traceparent);
 }
 
 /** Report a click to Greymon Voice's /log in the click's trace; never waits, never shows anything. */
@@ -84,13 +92,27 @@ function logClick(record, result, token, traceparent) {
 
 /** Clip, stop speech, play or stop a bot: one bot call and one message, shown in the window of the
  * clicked control (el; none for a sound a GM tool plays). */
-async function callBot(kind, text, data, el) {
+async function callBot(kind, text, data, el, portraits) {
   const token = await botToken(el);
-  if (!token) return notify("warn", "Not done: no voice bot token.", el);
+  if (!token) {
+    if (!portraits) return notify("warn", "Not done: no voice bot token.", el);
+    const message = withPortraits({ noToken: true }, await portraits.outcome, portraits.names);
+    return notify(message.level, message.text, el);
+  }
   const { path, body } = requestFor(kind, data);
   const traceparent = newTraceparent();
   const result = await post(botUrl(), token, path, body, traceparent);
-  report(kind, text, result, token, traceparent, el);
+  const shown = portraits && { names: portraits.names, outcome: await portraits.outcome };
+  report(kind, text, result, token, traceparent, el, shown);
+}
+
+/** A clip or play link (Slice 21): its portraits, if it names any, start showing at the click, while
+ * the audio waits its turn on its queue exactly as before; one message covers both (research R5).
+ * Names never hold a comma, so the control keeps them joined by commas. */
+function playWithPortraits(kind, enqueue, el) {
+  const names = el.dataset.portraits ? el.dataset.portraits.split(",") : [];
+  const portraits = names.length ? { names, outcome: showPortraits(names) } : undefined;
+  return enqueue(() => callBot(kind, label(el), { path: el.dataset.path }, el, portraits));
 }
 
 /** Queue the scene switch on its own queue (never waiting for audio; the last scene clicked wins),

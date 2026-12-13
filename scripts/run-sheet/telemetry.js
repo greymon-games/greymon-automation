@@ -19,13 +19,15 @@ export function newTraceparent(random = defaultRandom) {
 const LEVEL = { info: "info", warn: "warning", error: "error" };
 const MAX_LABEL = 200;
 
-/** The POST /log body for one click: what was clicked, what the GM was told, how long it took. */
-export function clickLog(kind, label, result, durationMs, message) {
+/** The POST /log body for one click: what was clicked, what the GM was told, how long it took; extra
+ * adds attributes (Slice 21: the portraits a clip or play link showed). */
+export function clickLog(kind, label, result, durationMs, message, extra = {}) {
   const attributes = {
     kind,
     label: String(label ?? "").slice(0, MAX_LABEL),
     outcome: result.networkError ? "unreachable" : message.level === "info" ? "ok" : "problem",
     durationMs: Math.round(durationMs),
+    ...extra,                                       // Slice 21: portrait attributes
   };
   if (result.status !== undefined) attributes.status = result.status;
   return { event: "click", level: LEVEL[message.level] ?? "info", message: message.text, attributes };
@@ -60,5 +62,15 @@ export function makeMissedLog(max = 20, now = () => new Date().toISOString()) {
     get size() {
       return missed.length;
     },
+  };
+}
+
+/** The POST /log body for a Hide Portraits click (pure Foundry, no bot call; Slice 21). */
+export function hidePortraitsLog(label, message, hidden) {
+  return {
+    event: "click",
+    level: LEVEL[message.level] ?? "info",
+    message: message.text,
+    attributes: { kind: "hide-portraits", label: String(label ?? "").slice(0, MAX_LABEL), portraitsHidden: hidden },
   };
 }

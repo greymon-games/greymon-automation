@@ -13,6 +13,8 @@
 //
 // See specs/010-discord-audio-bots/contracts/journal-tags.md in the greymon-platform repository.
 
+import { parsePortraits } from "./portraits.js";
+
 /** Matches a @GoTo tag. Groups: scene, mix (undefined = scene only, "" = silence), label. */
 export const GOTO_PATTERN = /@GoTo\[([^\]|]+)(?:\|([^\]|]*))?\]\{([^}]+)\}/g;
 
@@ -83,13 +85,20 @@ export const STOP_ROLES = ["ambience", "music", "effects", "dialogue", "all"];
 /** Matches a stop tag. Groups: role, label. */
 export const STOP_PATTERN = /@Stop\[([^\]|]*)\]\{([^}]+)\}/g;
 
-/** Matches a play tag: @Play[<vault path>]{<label>}. Groups: path, label. The folder picks the bot. */
-export const PLAY_PATTERN = /@Play\[([^\]|]+)\]\{([^}]+)\}/g;
+/** Matches a play tag: @Play[<vault path>(|<portrait names>)]{<label>}. Groups: path, names (Slice 21),
+ * label. The folder picks the bot. */
+export const PLAY_PATTERN = /@Play\[([^\]|]+)(?:\|([^\]|]*))?\]\{([^}]+)\}/g;
 
-/** { path, label } */
+/** { path, label }, plus portraits (actor names) when the tag names any (Slice 21). */
 export function parsePlay(match) {
-  const [, path, label] = match;
-  return { path: clean(path), label: clean(label) };
+  const [, path, names, label] = match;
+  return withNames({ path: clean(path), label: clean(label) }, names);
+}
+
+/** Add `portraits` to a parsed tag only when its names field holds a name, so old forms parse as before. */
+function withNames(tag, field) {
+  const portraits = parsePortraits(field);
+  return portraits.length ? { ...tag, portraits } : tag;
 }
 
 /** { role (lower case), label } */
@@ -104,14 +113,29 @@ const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 //
 //   @Clip[<vault-relative path>]{<label>}     play a recording through the voice bot (▶ label ■)
 //   @Clip[]{<label>}                          stop speech
+//   @Clip[<path>|<name>, <name>]{<label>}     show those actors' portraits too (Slice 21)
 
-/** Matches a clip or stop-speech tag. Groups: path (may be empty), label. */
-export const CLIP_PATTERN = /@Clip\[([^\]|]*)\]\{([^}]+)\}/g;
+/** Matches a clip or stop-speech tag. Groups: path (may be empty), portrait names (Slice 21), label. */
+export const CLIP_PATTERN = /@Clip\[([^\]|]*)(?:\|([^\]|]*))?\]\{([^}]+)\}/g;
 
-/** { path (or null for stop speech), label } */
+/** { path (or null for stop speech), label }, plus portraits when the tag names any. A stop-speech tag
+ * with names is not a form: null (not rendered). */
 export function parseClip(match) {
-  const [, path, label] = match;
-  return { path: clean(path) || null, label: clean(label) };
+  const [, path, names, label] = match;
+  const tag = withNames({ path: clean(path) || null, label: clean(label) }, names);
+  return !tag.path && tag.portraits ? null : tag;
+}
+
+// ---- Slice 21: hide every shown portrait ----------------------------------------------------------
+//
+//   @HidePortraits[]{<label>}   (also @HidePortraits{<label>})
+
+/** Matches a Hide Portraits tag. Groups: label. */
+export const HIDE_PORTRAITS_PATTERN = /@HidePortraits(?:\[\])?\{([^}]+)\}/g;
+
+/** { label } */
+export function parseHidePortraits(match) {
+  return { label: clean(match[1]) };
 }
 
 /** The bot route and body for a control. kind: "clip" | "stop" | "audio-stop" | "play". */

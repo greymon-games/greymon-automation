@@ -12,7 +12,8 @@
 .greymon-putout,
 .greymon-rumors-roll,
 .greymon-rumor,
-.greymon-rumor-unheard {
+.greymon-rumor-unheard,
+.greymon-hide-portraits {
   display: inline-block;
   padding: 0 0.4em;
   border: 1px solid var(--color-border-dark, #555);
@@ -28,6 +29,7 @@
 .greymon-stop-speech:hover,
 .greymon-audio-stop:hover,
 .greymon-play:hover,
+.greymon-hide-portraits:hover,
 .greymon-give:hover,
 .greymon-fire:hover,
 .greymon-fire-out:hover,
@@ -221,4 +223,10 @@ tr.greymon-rumor-heard td {
 
 tr.greymon-rumor-heard td:first-child::after {
   content: " \2713";
+}
+
+/* Slice 21: a clip or play link that shows portraits has a portrait icon after its label. */
+.greymon-portrait-mark {
+  font-size: 0.85em;
+  opacity: 0.8;
 }
