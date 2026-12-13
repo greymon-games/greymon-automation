@@ -85,8 +85,7 @@ async function playRecording(path, el, traceparent) {
  * After the dice settle: nothing new, or chat, journal (not for a retell), the heard mark and the
  * recording. Each step goes ahead when another fails (constitution VIII).
  */
-async function tellOrRoll(kind, el, number) {
-  const ctx = contextOf(el);
+async function tellOrRoll(kind, ctx, number) {
   if (ctx.error) return { outcome: ctx.error };
   const { page, table, place, when } = ctx;
   const count = rumorCount(table);
@@ -122,9 +121,12 @@ async function tellOrRoll(kind, el, number) {
 async function run(kind, el, number) {
   const started = performance.now();
   const traceparent = newTraceparent();
+  // Read the page and table now: a heard mark written by an earlier queued click re-renders the
+  // page, which takes this control out of the document before its turn comes (live check L11).
+  const ctx = contextOf(el);
   let step;
   try {
-    step = await enqueueRumor(() => tellOrRoll(kind, el, number));
+    step = await enqueueRumor(() => tellOrRoll(kind, ctx, number));
   } catch (err) {
     console.error(`${MODULE_ID} | rumor`, err);
     step = { outcome: { error: "failed", message: err.message } };
@@ -153,8 +155,8 @@ export function pickRumor(el) {
 /** Click on ✕ of a heard row: back to unheard. Touches nothing the players see. */
 export async function markUnheard(el) {
   const number = Number(el.dataset.number);
+  const ctx = contextOf(el);
   const outcome = await enqueueRumor(async () => {
-    const ctx = contextOf(el);
     if (ctx.error) return { outcome: ctx.error };
     const row = rumorRow(ctx.table, number);
     if (!row) return { outcome: { error: "no-row", number } };
