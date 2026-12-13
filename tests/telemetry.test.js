@@ -65,6 +65,14 @@ describe("clickLog", () => {
   });
 });
 
+describe("sceneLog portraitsHidden (Slice 22)", () => {
+  it("adds the count only when the hide ran", () => {
+    expect(sceneLog("To the stables", true, 10, undefined, 2).attributes).toEqual({ kind: "goto", label: "To the stables", durationMs: 10, portraitsHidden: 2 });
+    expect(sceneLog("To the stables", true, 10, undefined, 0).attributes.portraitsHidden).toBe(0);
+    expect(sceneLog("To the stables", true, 10).attributes).not.toHaveProperty("portraitsHidden");
+  });
+});
+
 describe("sceneLog", () => {
   it("reports a switch and a failure", () => {
     expect(sceneLog("To the stables", true, 1234.6)).toEqual({
