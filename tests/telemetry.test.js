@@ -96,3 +96,16 @@ describe("makeMissedLog", () => {
     expect(missed.drain()).toEqual([]);
   });
 });
+
+describe("fightLog (Slice 23)", () => {
+  it("records the kind, outcome and counts, no names", async () => {
+    const { fightLog } = await import("../scripts/run-sheet/telemetry.js");
+    const rec = fightLog("fight-setup", "Set up", "built", 812.4, { level: "info", text: "ready" },
+      { placed: 4, squads: 5, combatsEnded: 0, startingPointSaved: true, names: ["x"] });
+    expect(rec).toEqual({
+      event: "click", level: "info", message: "ready",
+      attributes: { kind: "fight-setup", label: "Set up", outcome: "built", durationMs: 812, placed: 4, squads: 5, combatsEnded: 0, startingPointSaved: true },
+    });
+    expect(fightLog("fight-start", "Go", "failed", 1, { level: "error", text: "x" }).level).toBe("error");
+  });
+});
