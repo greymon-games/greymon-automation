@@ -13,7 +13,7 @@
 
 import { escapeHtml as esc } from "../shared.js";
 import {
-  choosePcTokens, extraPcSummary, hiddenSquads, isCombatPageHtml, offeredSquads, orphanSummary, parsePage,
+  choosePcTokens, extraPcSummary, hiddenSquads, npcTokenNames, isCombatPageHtml, offeredSquads, orphanSummary, parsePage,
   placementFor, planPartyMoves, resolveSquad, validatePartyGroups, validatePlacement,
 } from "./logic.js";
 
@@ -78,10 +78,12 @@ export function fightSession({ scene, api, combat: initialCombat = null, who = "
   }
 
   // One token per PC actor. Keep the one in a squad, else in the combat, else the first found.
-  function pcTokensOnScene(rosterNames) {
+  // A character-type token named on the page as a monster or ally (for example an NPC played from
+  // a character sheet under a disguise name) is not a PC (Slice 23).
+  function pcTokensOnScene(rosterNames, npcNames = new Set()) {
     const items = scene.tokens.map((t) => ({
       id: t.id, token: t, key: t.actorId ?? baseActorName(t),
-      isPC: rosterNames.has(baseActorName(t)) || actorType(t) === "character",
+      isPC: rosterNames.has(baseActorName(t)) || (actorType(t) === "character" && !npcNames.has(t.name)),
     }));
     const grouped = combat ? groupedTokenIds() : new Set();
     const inCombat = new Set(combat ? combat.combatants.map((c) => c.tokenId) : []);
@@ -236,7 +238,7 @@ export function fightSession({ scene, api, combat: initialCombat = null, who = "
     }
 
     // Party squad
-    const { keep: pcTokens, extra: extraPCs } = pcTokensOnScene(rosterNames);
+    const { keep: pcTokens, extra: extraPCs } = pcTokensOnScene(rosterNames, npcTokenNames(npcAliases));
     if (extraPCs.length) {
       report.push(`<strong>Warning:</strong> ${extraPcSummary(extraPCs.map(baseActorName))} on this scene, not added to ${PARTY_NAME}. Delete the strays from the map.`);
     }
@@ -301,7 +303,7 @@ export function fightSession({ scene, api, combat: initialCombat = null, who = "
 
     // PCs and party squads. A party squad is Party, or an average squad holding only PCs.
     const rosterNames = new Set(parsedPages.flatMap((pp) => Object.values(pp.pcRoster)));
-    const { keep: pcTokens } = pcTokensOnScene(rosterNames);
+    const { keep: pcTokens } = pcTokensOnScene(rosterNames, new Set(parsedPages.flatMap((pp) => [...npcTokenNames(pp.npcAliases)])));
     const pcTokenIds = new Set(pcTokens.map((t) => t.id));
     const partySquads = Object.entries(groupsFlag())
       .filter(([id, g]) => {

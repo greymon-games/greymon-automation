@@ -2,7 +2,7 @@
 // Slice 23: squad tags, placement variants and the fight link plans, all with made-up names.
 import { describe, expect, it } from "vitest";
 import {
-  combatListText, fightCombat, hiddenSquads, olderCombatsHtml, parsePage, parseSquadLine, parseSquadTags,
+  combatListText, fightCombat, npcTokenNames, hiddenSquads, olderCombatsHtml, parsePage, parseSquadLine, parseSquadTags,
   placementFor, placementVariant, planSetup, planStart,
 } from "../../scripts/gm-tools/add-squads/logic.js";
 
@@ -163,5 +163,12 @@ describe("hiddenSquads", () => {
       { groupId: "c", tokenHidden: true }, { groupId: "c", tokenHidden: false },
     ];
     expect(hiddenSquads(groups, members).map((g) => g.id)).toEqual(["a", "b"]);
+  });
+});
+
+describe("npcTokenNames", () => {
+  it("gives each monster or ally token name as written and without its note", () => {
+    expect([...npcTokenNames({ V: "Hal (Mill Owner)", B1: "Guard (1)", X: "Tess" })])
+      .toEqual(["Hal (Mill Owner)", "Hal", "Guard (1)", "Guard", "Tess"]);
   });
 });

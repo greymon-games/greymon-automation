@@ -159,6 +159,16 @@ export function placementFor(parsed, variant) {
   return { rows: parsed.placements[key].rows, errors: [...parsed.placements[key].errors], otherErrors };
 }
 
+/** Token names the page gives monsters and allies, as written and without a trailing "(...)". */
+export function npcTokenNames(npcAliases) {
+  const names = new Set();
+  for (const written of Object.values(npcAliases ?? {})) {
+    names.add(written);
+    names.add(written.replace(/\s*\([^()]*\)\s*$/, ""));
+  }
+  return names;
+}
+
 /**
  * Resolve a squad's aliases to tokens: `byName` maps a token name to the tokens with that name.
  * Sets sq.tokens and sq.captainToken; problems go on sq.problems.
