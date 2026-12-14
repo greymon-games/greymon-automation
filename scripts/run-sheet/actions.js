@@ -12,6 +12,7 @@ import { lightFire, putOutAll, putOutFire } from "./fire-action.js";
 import { markUnheard, pickRumor, rollRumor } from "./rumor-action.js";
 import { portraitAttributes, sceneHideMessage, withPortraits } from "./portraits.js";
 import { hideShownPortraits, hidePortraits, showPortraits } from "./portrait-action.js";
+import { setUpFight, startFight } from "./fight-action.js";
 
 export const MODULE_ID = "greymon-automation";
 
@@ -33,6 +34,8 @@ const ACTIONS = {
   "greymon-rumors-roll": (el) => rollRumor(el),
   "greymon-rumor": (el) => pickRumor(el),
   "greymon-rumor-unheard": (el) => markUnheard(el),
+  "greymon-squads": (el) => setUpFight(el.dataset, label(el), el),
+  "greymon-start-combat": (el) => startTheFight(el.dataset, label(el), el),
 };
 
 const CONTROLS = Object.keys(ACTIONS).map((c) => `.${c}`).join(", ");
@@ -133,6 +136,20 @@ async function goTo({ scene: sceneName, mix }, text, el) {
     report("ambience", text, result, token, traceparent, el);
   });
   return Promise.all([switched, audio]);
+}
+
+/** Start the fight (Slice 23), then, if the link names a mix and the fight started, crossfade the
+ * Ambience bot to it exactly as a scene link does (research R9). A down bot never stops the fight. */
+async function startTheFight(data, text, el) {
+  const started = await startFight(data, text, el);
+  if (!started || !data.mix) return;
+  const traceparent = newTraceparent();
+  await enqueueAudio(async () => {
+    const token = await botToken(el);
+    if (!token) return notify("warn", "Fight started; ambience not changed (no token).", el);
+    const result = await setAmbience(botUrl(), token, data.mix, traceparent);
+    report("ambience", text, result, token, traceparent, el);
+  });
 }
 
 /** After a switch, preload the scenes this page's options lead to (Slice 11, #23). Never waits and

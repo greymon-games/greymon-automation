@@ -13,6 +13,7 @@ import { GIVE_PATTERN, giveTooltip, isUuid, parseGive } from "./give.js";
 import { FIRE_PATTERN, PUTOUT_PATTERN, parseFire, parsePutOut } from "./fire.js";
 import { RUMORS_PATTERN, RUMOR_PATTERN, parseRumor, parseRumors } from "./rumor.js";
 import { markHeardRow } from "./rumor-action.js";
+import { START_COMBAT_PATTERN, SQUADS_PATTERN, fightTooltip, parseFightTag } from "./fight.js";
 import { attachControlListeners } from "./actions.js";
 
 function control(className, icon, label, data) {
@@ -46,6 +47,21 @@ function stopSpeech(label = "") {
   const a = control("greymon-stop-speech", "fa-stop", label, {});
   a.title = "Stop speech";
   if (!label) a.lastChild.remove();
+  return a;
+}
+
+/** A fight link (Slice 23), or null (text left as written) when the tag names no page UUID. */
+function fightControl(kind, match) {
+  if (!game.user?.isGM) return nothing();
+  const tag = parseFightTag(kind, match);
+  if (!tag) return null;
+  const data = { scene: tag.scene, page: tag.page };
+  if (kind === "setup") data.variant = tag.variant; else data.mix = tag.mix;
+  const a = control(kind === "setup" ? "greymon-squads" : "greymon-start-combat",
+    kind === "setup" ? "fa-people-group" : "fa-flag-checkered", tag.label, data);
+  let pageName = null;
+  try { pageName = fromUuidSync(tag.page, { strict: false })?.name ?? null; } catch { pageName = null; }
+  a.title = fightTooltip(tag, pageName);
   return a;
 }
 
@@ -227,6 +243,20 @@ export function registerEnrichers() {
         const tell = el.matches?.(".greymon-rumor") ? el : el.querySelector?.(".greymon-rumor");
         if (tell) markHeardRow(tell);
       },
+    },
+    {
+      // Set up the fight (Slice 23): build the fight from a combat page, never opened.
+      id: "greymon-squads",
+      pattern: SQUADS_PATTERN,
+      enricher: async (match) => fightControl("setup", match),
+      onRender: attachControlListeners,
+    },
+    {
+      // Start the fight (Slice 23): reveal, roll, round 1, unpause, and the mix if given.
+      id: "greymon-start-combat",
+      pattern: START_COMBAT_PATTERN,
+      enricher: async (match) => fightControl("start", match),
+      onRender: attachControlListeners,
     },
   );
 }

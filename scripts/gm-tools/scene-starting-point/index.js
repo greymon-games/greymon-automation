@@ -19,6 +19,17 @@ const whisperGM = (content) => ChatMessage.create({
   content,
 });
 
+/** Save every token on the scene as its starting point, with no dialog (Slice 23: Set up the fight
+ * saves one this way when the scene has none). Returns the saveSummary counts. */
+export async function saveStartingPoint(scene) {
+  const tokens = scene.tokens.map((t) => t.toObject());
+  await scene.setFlag(FLAG_SCOPE, FLAG_KEY, { savedAt: Date.now(), tokens });
+  return saveSummary(tokens);
+}
+
+/** Whether the scene has a saved starting point. */
+export const hasStartingPoint = (scene) => !!scene.getFlag(FLAG_SCOPE, FLAG_KEY);
+
 export default async function sceneStartingPoint() {
   const scene = canvas.scene;
   if (!scene) return ui.notifications.error("Scene Starting Point: no scene is being viewed.");
@@ -49,9 +60,7 @@ export default async function sceneStartingPoint() {
       if (!ok) return undefined;
     }
     if (combats.some((c) => c.started)) ui.notifications.warn("Scene Starting Point: a combat is running on this scene; saving the tokens as they are now.");
-    const tokens = scene.tokens.map((t) => t.toObject());
-    await scene.setFlag(FLAG_SCOPE, FLAG_KEY, { savedAt: Date.now(), tokens });
-    const { count, hidden } = saveSummary(tokens);
+    const { count, hidden } = await saveStartingPoint(scene);
     await whisperGM(`<p><strong>Saved the starting point of ${escapeHtml(scene.name)}</strong>: ${count} token(s), ${hidden} hidden.</p>`);
     return ui.notifications.info(`Scene Starting Point: saved ${count} token(s).`);
   }

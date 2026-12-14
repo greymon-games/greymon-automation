@@ -76,3 +76,14 @@ export function hidePortraitsLog(label, message, hidden) {
     attributes: { kind: "hide-portraits", label: String(label ?? "").slice(0, MAX_LABEL), portraitsHidden: hidden },
   };
 }
+
+const FIGHT_COUNTS = ["placed", "squads", "revealed", "rolled", "combatsEnded"];
+
+/** The POST /log body for a fight link click (Slice 23; pure Foundry, no bot call). kind is
+ * "fight-setup" or "fight-start"; outcome as in the spec's data model; counts are numbers only. */
+export function fightLog(kind, label, outcome, durationMs, message, counts = {}) {
+  const attributes = { kind, label: String(label ?? "").slice(0, MAX_LABEL), outcome, durationMs: Math.round(durationMs) };
+  for (const key of FIGHT_COUNTS) if (Number.isInteger(counts[key])) attributes[key] = counts[key];
+  if (counts.startingPointSaved !== undefined) attributes.startingPointSaved = !!counts.startingPointSaved;
+  return { event: "click", level: LEVEL[message.level] ?? "info", message: message.text, attributes };
+}

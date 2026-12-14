@@ -15,22 +15,48 @@ export function isCombatPageHtml(html) {
   return /<h2[^>]*>\s*Squads\s*<\/h2>/i.test(html ?? "");
 }
 
+/**
+ * A squad line's brace tags, for example "expendable, ambush" (Slice 23): at most one discipline
+ * (standard if none) and "ambush". `text` is what is inside the braces, or null for no braces.
+ */
+export function parseSquadTags(text, squadName = "") {
+  const out = { discipline: "standard", ambush: false, problems: [] };
+  if (text == null) return out;
+  const raw = text.split(",").map((t) => t.trim()).filter(Boolean);
+  const who = `Squad "${squadName}"`;
+  if (raw.length > 2) out.problems.push(`${who}: at most two tags, a discipline and ambush {${text.trim()}}.`);
+  let discipline = null;
+  for (const tag of raw) {
+    const t = tag.toLowerCase();
+    if (t === "ambush") {
+      if (out.ambush) out.problems.push(`${who}: ambush is written twice.`);
+      out.ambush = true;
+    } else if (DISCIPLINES.includes(t)) {
+      if (discipline) out.problems.push(`${who}: two disciplines {${discipline}} and {${t}}; give one.`);
+      else discipline = t;
+    } else {
+      out.problems.push(`${who}: unknown tag {${tag}}.`);
+    }
+  }
+  out.discipline = discipline ?? "standard";
+  return out;
+}
+
 /** One squad line under Enemies, Allies or a reserves heading, or null if the line isn't one. */
 export function parseSquadLine(line, heading, page) {
   const [body, ...noteParts] = line.split(/\s+[—–]\s+/);
-  const m = body.match(/^([^=:]+?)\s*=\s*(.+?)\s*(?:\{\s*(\w+)\s*\})?\s*$/);
+  const m = body.match(/^([^=:]+?)\s*=\s*(.+?)\s*(?:\{([^{}]*)\})?\s*$/);
   if (!m) return null;
-  const [, name, list, tag] = m;
-  const discipline = (tag ?? "standard").toLowerCase();
+  const [, name, list, tagText] = m;
+  const tags = parseSquadTags(tagText ?? null, name.trim());
   const parts = list.split(",").map((s) => s.trim()).filter(Boolean);
   const captains = parts.filter((p) => p.endsWith("*")).map((p) => p.slice(0, -1));
   const sq = {
     name: name.trim(), heading, reserve: RESERVE_HEADINGS.includes(heading),
     ally: heading === "Allies" || heading === "Allied Reserves",
-    members: parts.map((p) => p.replace(/\*$/, "")), captain: captains[0], discipline,
-    note: noteParts.join(" — ").trim(), page, problems: [],
+    members: parts.map((p) => p.replace(/\*$/, "")), captain: captains[0], discipline: tags.discipline,
+    ambush: tags.ambush, note: noteParts.join(" — ").trim(), page, problems: [...tags.problems],
   };
-  if (!DISCIPLINES.includes(discipline)) sq.problems.push(`Squad "${sq.name}": unknown tag {${tag}}.`);
   if (captains.length !== 1) sq.problems.push(`Squad "${sq.name}" must mark exactly one captain with *.`);
   if (sq.captain && !sq.members.includes(sq.captain)) sq.problems.push(`Squad "${sq.name}": captain ${sq.captain} is not a member.`);
   return sq;
@@ -38,7 +64,7 @@ export function parseSquadLine(line, heading, page) {
 
 /** Everything Add Squads reads from a combat page. `page` is attached to each squad (for its name). */
 export function parsePage(html, page) {
-  const out = { page, pcRoster: {}, npcAliases: {}, squads: [], partyGroups: [], placement: [], errors: [] };
+  const out = { page, pcRoster: {}, npcAliases: {}, squads: [], partyGroups: [], placement: [], placements: {}, errors: [] };
   const div = document.createElement("div");
   div.innerHTML = html ?? "";
   div.querySelectorAll("br").forEach((br) => br.replaceWith("\n"));
@@ -51,7 +77,9 @@ export function parsePage(html, page) {
     if (el.tagName === "H3") { h3 = el.textContent.trim(); continue; }
 
     if (el.tagName === "TABLE") {
-      if (h2 !== "PC Placement") continue;
+      const variant = placementVariant(h2);
+      if (variant === null) continue;
+      const table = (out.placements[variant] ??= { name: variant, rows: [], errors: [] });
       const head = [...el.querySelectorAll("tr")][0];
       const cols = [...(head?.children ?? [])].map((c) => c.textContent.trim().toLowerCase());
       const ix = (n) => cols.indexOf(n);
@@ -60,8 +88,9 @@ export function parsePage(html, page) {
         const elevCell = ix("elevation") >= 0 ? cells[ix("elevation")] : "";
         const levelCell = ix("level") >= 0 ? cells[ix("level")] : "";
         const row = { alias: cells[ix("alias")], actor: cells[ix("actor")], x: Number(cells[ix("x")]), y: Number(cells[ix("y")]), elevation: elevCell === "" ? 0 : Number(elevCell), level: levelCell };
-        if (!row.actor || !Number.isFinite(row.x) || !Number.isFinite(row.y) || !Number.isFinite(row.elevation)) out.errors.push(`PC Placement row is incomplete: ${cells.join(" | ")}`);
-        else out.placement.push(row);
+        const where = variant ? `PC Placement: ${variant}` : "PC Placement";
+        if (!row.actor || !Number.isFinite(row.x) || !Number.isFinite(row.y) || !Number.isFinite(row.elevation)) table.errors.push(`${where} row is incomplete: ${cells.join(" | ")}`);
+        else table.rows.push(row);
       }
       continue;
     }
@@ -93,9 +122,41 @@ export function parsePage(html, page) {
       }
     }
   }
+  // The default table keeps today's shape: its rows in placement, its row problems in errors.
+  if (out.placements[""]) {
+    out.placement = out.placements[""].rows;
+    out.errors.push(...out.placements[""].errors);
+  }
   // A line made only of PC aliases is a party group example in the prose, not a squad.
   out.squads = out.squads.filter((sq) => !sq.members.every((m) => m in out.pcRoster));
   return out;
+}
+
+/** "" for a "PC Placement" heading, the name for "PC Placement: <name>", null for any other. */
+export function placementVariant(heading) {
+  if (heading == null) return null;
+  if (/^PC Placement$/i.test(heading)) return "";
+  const m = heading.match(/^PC Placement\s*:\s*(.+)$/i);
+  return m ? m[1].trim() : null;
+}
+
+/**
+ * The placement table a setup uses (Slice 23): "PC Placement" with no variant, else
+ * "PC Placement: <variant>" (any case). Returns { rows, errors } for that table, and in errors a
+ * problem naming the variants found when there is no such table. `otherErrors` are the page's
+ * problems without the default table's row problems (a broken default table doesn't block a variant).
+ */
+export function placementFor(parsed, variant) {
+  const want = (variant ?? "").trim();
+  const defaultErrors = new Set(parsed.placements?.[""]?.errors ?? []);
+  const otherErrors = parsed.errors.filter((e) => !defaultErrors.has(e));
+  if (!want) return { rows: parsed.placement, errors: [...(parsed.placements?.[""]?.errors ?? [])], otherErrors };
+  const key = Object.keys(parsed.placements ?? {}).find((k) => k && k.toLowerCase() === want.toLowerCase());
+  if (key === undefined) {
+    const found = Object.keys(parsed.placements ?? {}).filter(Boolean);
+    return { rows: [], errors: [`No PC Placement: ${want} on "${parsed.page?.name}"; found: ${found.join(", ") || "none"}.`], otherErrors };
+  }
+  return { rows: parsed.placements[key].rows, errors: [...parsed.placements[key].errors], otherErrors };
 }
 
 /**
@@ -259,4 +320,72 @@ export function extraPcSummary(actorNames) {
   const counts = {};
   for (const k of actorNames) counts[k] = (counts[k] ?? 0) + 1;
   return Object.entries(counts).map(([k, n]) => `${n} extra ${k} token${n > 1 ? "s" : ""}`).join(", ");
+}
+
+// ---- Slice 23: the fight links (Set up the fight, Start the fight) -------------------------
+
+/**
+ * What a Set up click does. link: { scene (name), page (UUID) }; viewed: { id, name } or null;
+ * combats: [{ id, sceneId, sceneName, started, round, combatants, pages }] in world order;
+ * hasStartingPoint: whether the viewed scene has one.
+ * Returns { action: "noScene" } | { action: "wrongScene", want, viewing } |
+ * { action: "dialog", combatId } | { action: "build", older, saveStartingPoint }.
+ */
+export function planSetup({ link, viewed, combats, hasStartingPoint }) {
+  if (!viewed) return { action: "noScene" };
+  if (viewed.name !== link.scene) return { action: "wrongScene", want: link.scene, viewing: viewed.name };
+  const fight = fightCombat(combats, viewed.id, link.page);
+  if (fight) return { action: "dialog", combatId: fight.id };
+  return { action: "build", older: combats.map((c) => ({ ...c })), saveStartingPoint: !hasStartingPoint };
+}
+
+/** The newest combat on this scene built from this page (its pages hold the UUID), or null. */
+export function fightCombat(combats, sceneId, pageUuid) {
+  const mine = combats.filter((c) => c.sceneId === sceneId && (c.pages ?? []).includes(pageUuid));
+  return mine.length ? mine[mine.length - 1] : null;
+}
+
+/** The older-combats question (research R6). */
+export function olderCombatsHtml(older) {
+  const items = older.map((c) => {
+    const where = c.sceneName ? escapeHtml(c.sceneName) : "no scene";
+    const state = c.started ? `round ${c.round}` : "not started";
+    return `<li>${where}: ${state}, ${c.combatants} combatant${c.combatants === 1 ? "" : "s"}</li>`;
+  }).join("");
+  return `<p>${older.length === 1 ? "This combat is" : `These ${older.length} combats are`} still in the world:</p><ul>${items}</ul>
+    <p>End ${older.length === 1 ? "it" : "them"} before setting up this fight? Ending deletes a combat, as End Combat does. No keeps ${older.length === 1 ? "it" : "them"} and sets up beside ${older.length === 1 ? "it" : "them"}.</p>`;
+}
+
+/** "Old Barn (round 3), no scene (not started)" for the report. */
+export function combatListText(older) {
+  return older.map((c) => `${c.sceneName ?? "no scene"} (${c.started ? `round ${c.round}` : "not started"})`).join(", ");
+}
+
+/**
+ * What a Start click does to a not-started fight combat (data-model.md Start plan).
+ * squads: the page's parsed squads; groups: [{ id, name, hidden }]; members: [{ id, groupId,
+ * rolled, tokenHidden }] (groupId null for a combatant in no squad).
+ */
+export function planStart({ squads, groups, members }) {
+  const starting = new Map(squads.filter((sq) => !sq.reserve).map((sq) => [sq.name, sq]));
+  const reveal = [];
+  const keptHidden = [];
+  const roll = [];
+  for (const g of groups) {
+    const own = members.filter((m) => m.groupId === g.id);
+    const sq = starting.get(g.name);
+    if (sq?.ambush) keptHidden.push(g.name);
+    else if (sq && (g.hidden || own.some((m) => m.tokenHidden))) reveal.push(g.id);
+    if (own.some((m) => !m.rolled)) roll.push(g.id);
+  }
+  const rollUngrouped = members.filter((m) => !m.groupId && !m.rolled).map((m) => m.id);
+  return { reveal, roll, rollUngrouped, keptHidden };
+}
+
+/** Squads in the combat to offer under "Reveal hidden squads": hidden groups, or every token hidden. */
+export function hiddenSquads(groups, members) {
+  return groups.filter((g) => {
+    const own = members.filter((m) => m.groupId === g.id);
+    return own.length > 0 && (g.hidden || own.every((m) => m.tokenHidden));
+  });
 }
